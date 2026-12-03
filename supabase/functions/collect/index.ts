@@ -1,8 +1,15 @@
 // =====================================================================
 // Edge Function「collect」：抓一次台電即時資料，存進 Supabase
 //
-// 會被 pg_cron 每 3 分鐘呼叫一次。每次做的事：
-//   1. 抓台電 JSON（失敗會再試 2 次）
+// 有兩種呼叫方式：
+//   A. Google Cloud 轉交（主要，每 3 分鐘）：2026-11-27 起台電擋掉國外的連線，
+//      Supabase 在東京抓不到，改由 Google Cloud 台灣機房（gcp/relay/）抓好資料後送過來。
+//      送來的請求要帶 x-relay-token，內容要和 Secrets 裡的 RELAY_TOKEN 一樣，
+//      否則拒收（避免別人送假資料進來）。來源記成 'gcp'。
+//   B. 自己抓（pg_cron 每小時一次）：台電哪天解除封鎖，這條路就會自己恢復。來源記成 'supabase'。
+//
+// 每次做的事：
+//   1. 抓台電 JSON（失敗會再試 2 次）；轉交的話直接用送來的資料
 //   2. 交給資料庫的 ingest_snapshot() 整理並存進 readings
 //      （整理規則只寫在資料庫裡，見 supabase/migrations/001_schema.sql）
 //   3. 原始 JSON 壓縮後存到 Storage 的 raw/2026-11-10/1140.json.gz
@@ -15,6 +22,7 @@
 // HEALTHCHECK_URL 要自己在 Supabase 網站設定（Edge Functions → Secrets），
 // 不寫在程式碼裡，因為這個 repo 是公開的：別人拿到這個網址就能假裝報到，讓警報失效。
 // RESEND_API_KEY、NOTIFY_EMAIL 也是在 Secrets 設定（新機組通知信用，見 docs/supabase-setup.md）。
+// RELAY_TOKEN 也是在 Secrets 設定（Google Cloud 轉交用的暗號，見 docs/gcp-relay-setup.md）。
 // =====================================================================
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -22,11 +30,13 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const TAIPOWER_URL =
   "https://service.taipower.com.tw/data/opendata/apply/file/d006001/001.json";
 const RETRIES = 2; // 失敗後再試幾次
-const SOURCE = "supabase";
+const SOURCE = "supabase"; // 自己抓
+const RELAY_SOURCE = "gcp"; // Google Cloud 轉交
 
 const HEALTHCHECK_URL = Deno.env.get("HEALTHCHECK_URL");
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const NOTIFY_EMAIL = Deno.env.get("NOTIFY_EMAIL");
+const RELAY_TOKEN = Deno.env.get("RELAY_TOKEN");
 const SITE_URL = "https://hsushengfan.github.io/taiwan-renewables/";
 
 const supabase = createClient(
@@ -34,7 +44,24 @@ const supabase = createClient(
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
 );
 
-// 抓台電資料。台電的檔案開頭有一個看不見的 BOM 字元，要先去掉才能解析 JSON。
+// 台電的檔案開頭有一個看不見的 BOM 字元，要先去掉才能解析 JSON。
+function parseTaipower(text: string): { DateTime: string; aaData: unknown[] } {
+  const raw = JSON.parse(text.replace(/^\uFEFF/, ""));
+  if (typeof raw?.DateTime !== "string" || !Array.isArray(raw?.aaData)) {
+    throw new Error("資料格式不對：沒有 DateTime 或 aaData");
+  }
+  return raw;
+}
+
+// 比對暗號。逐字比完才回答，不提早結束，避免別人從回應時間猜出暗號。
+function sameToken(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+// 抓台電資料（自己抓的路線）
 async function fetchTaipower(): Promise<{ DateTime: string; aaData: unknown[] }> {
   let lastError: unknown;
   for (let attempt = 0; attempt <= RETRIES; attempt++) {
@@ -45,8 +72,7 @@ async function fetchTaipower(): Promise<{ DateTime: string; aaData: unknown[] }>
         signal: AbortSignal.timeout(20_000),
       });
       if (!resp.ok) throw new Error(`台電回應 HTTP ${resp.status}`);
-      const text = (await resp.text()).replace(/^﻿/, "");
-      return JSON.parse(text);
+      return parseTaipower(await resp.text());
     } catch (e) {
       lastError = e;
     }
@@ -159,11 +185,30 @@ async function notifyNewUnits(): Promise<string> {
   return `已寄信通知 ${units.length} 個新機組`;
 }
 
-Deno.serve(async () => {
-  try {
-    const raw = await fetchTaipower();
+Deno.serve(async (req) => {
+  // 有帶 x-relay-token 的，是 Google Cloud 轉交來的
+  const token = req.headers.get("x-relay-token");
+  const relayed = token !== null;
+  if (relayed && !(RELAY_TOKEN && sameToken(token, RELAY_TOKEN))) {
+    // 暗號不對：直接拒收，不記錄（避免別人灌假的失敗紀錄）
+    return Response.json({ ok: false, error: "暗號不對" }, { status: 401 });
+  }
+  const source = relayed ? RELAY_SOURCE : SOURCE;
 
-    const { data, error } = await supabase.rpc("ingest_snapshot", { raw, source: SOURCE });
+  try {
+    let raw: { DateTime: string; aaData: unknown[] };
+    if (relayed) {
+      const body = await req.text();
+      // Google Cloud 那邊抓台電失敗時，會送 {"relay_error": "原因"} 過來，這裡記成失敗
+      if (body.startsWith("{\"relay_error\"")) {
+        throw new Error(`Google Cloud 抓台電失敗：${JSON.parse(body).relay_error}`);
+      }
+      raw = parseTaipower(body);
+    } else {
+      raw = await fetchTaipower();
+    }
+
+    const { data, error } = await supabase.rpc("ingest_snapshot", { raw, source });
     if (error) throw new Error(`寫入資料庫失敗：${error.message}`);
 
     const rawNote = await saveRaw(raw);
@@ -179,7 +224,7 @@ Deno.serve(async () => {
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     console.error(message);
-    await supabase.rpc("log_collection_failure", { source: SOURCE, message });
+    await supabase.rpc("log_collection_failure", { source, message });
     return Response.json({ ok: false, error: message }, { status: 500 });
   }
 });

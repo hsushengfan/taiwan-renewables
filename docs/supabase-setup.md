@@ -239,6 +239,14 @@ select * from missing_slots();
 
 ---
 
+## 台電擋國外連線（2026-11-27 起）：改由 Google Cloud 轉交
+
+台電即時資料只讓台灣的連線抓，Supabase（東京）抓不到。現在由 Google Cloud 台灣機房每 3 分鐘抓好，
+帶著暗號（Secrets 的 `RELAY_TOKEN`）送給 `collect`；Supabase 自己的排程改成每小時試一次。
+設定步驟見 [`docs/gcp-relay-setup.md`](gcp-relay-setup.md)。
+
+---
+
 ## 警報：Healthchecks.io
 
 收集程式每收到一筆**新的** 10 分鐘資料，就向 Healthchecks.io「報到」一次。

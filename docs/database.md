@@ -250,7 +250,7 @@ select refresh_category_readings();
 ### `collection_runs`：收集紀錄
 
 - **一筆資料代表**：收集程式執行了一次（不管有沒有抓到新資料）。
-- **多久新增一次**：Supabase 的排程每 3 分鐘一筆，一天約 480 筆。GitHub 備援和手動匯入也會各記一筆。
+- **多久新增一次**：Google Cloud 轉交每 3 分鐘一筆（一天約 480 筆），Supabase 自己抓每小時一筆。GitHub 備援和手動匯入也會各記一筆。
 - **從哪裡來**：成功時由 `ingest_snapshot()` 寫入，失敗時由 `log_collection_failure()` 寫入。
 - **保留多久**：90 天，更舊的每天自動刪除。
 
@@ -258,7 +258,7 @@ select refresh_category_readings();
 |---|---|---|
 | `id` | 流水號 | 編號 |
 | `run_at` | 這次執行的時間 | 時間 |
-| `source` | 誰執行的：`supabase`（主要排程）、`github`（備援）、`import`（手動匯入舊資料） | 文字 |
+| `source` | 誰執行的：`gcp`（Google Cloud 台灣機房轉交，2026-12 起的主要來源）、`supabase`（Supabase 自己抓，2026-11-27 前的主要來源，之後每小時試一次）、`github`（備援）、`import`（手動匯入舊資料） | 文字 |
 | `ok` | 成功還是失敗 | 是／否 |
 | `data_time` | 這次抓到的台電資料時間。失敗時是空值 | 時間 |
 | `units_seen` | 這次的資料裡有幾個機組 | 個 |
@@ -575,9 +575,12 @@ RLS 開著、沒有 policy，只能透過 `api_company` 讀。
 
 排程由 pg_cron（資料庫內建的鬧鐘）執行。pg_cron 的時間是 UTC，比台灣時間慢 8 小時。
 
+> **台電資料的主要收集不在這裡**：2026-12 起由 Google Cloud 台灣機房的 `taipower-relay`（Cloud Scheduler 每 3 分鐘）抓好資料後轉交給 `collect`，
+> 見 `gcp/relay/` 和 `docs/gcp-relay-setup.md`。
+
 | 排程名稱 | 多久一次 | 做什麼 | 定義在 |
 |---|---|---|---|
-| `collect-taipower` | 每 3 分鐘 | 呼叫 Edge Function `collect` 抓台電資料 | `002_schedule.sql` |
+| `collect-taipower` | 每小時的第 5 分（2026-12 起；原本每 3 分鐘） | 呼叫 Edge Function `collect` 自己抓台電資料。2026-11-27 起台電擋國外連線，這條路目前會失敗；留著是為了台電解除封鎖時自動恢復 | `002_schedule.sql`、`023_collect_hourly.sql` |
 | `refresh-daily-stats` | 每小時的第 20 分 | 重算 `daily_unit_stats` 的今天和昨天 | `003_daily_stats.sql` |
 | `usage-report` | 每天台灣時間 09:07 | 呼叫 Edge Function `usage-report`：記錄用量；每月 1 號寄用量報告，第一次超過 70%／85%／95% 時寄警告信 | `009_usage_report.sql` |
 | `cleanup-logs` | 每天台灣時間 03:07 | 刪除 90 天前的 `collection_runs`、7 天前的排程執行紀錄 | `002_schedule.sql` |
