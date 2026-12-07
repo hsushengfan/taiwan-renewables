@@ -250,7 +250,7 @@ select refresh_category_readings();
 ### `collection_runs`：收集紀錄
 
 - **一筆資料代表**：收集程式執行了一次（不管有沒有抓到新資料）。
-- **多久新增一次**：Google Cloud 轉交每 3 分鐘一筆（一天約 480 筆），Supabase 自己抓每小時一筆。GitHub 備援和手動匯入也會各記一筆。
+- **多久新增一次**：Google Cloud 轉交每 3 分鐘兩筆（`gcp`、`gcp-web` 各一筆，一天約 960 筆），Supabase 自己抓每小時一筆。GitHub 備援和手動匯入也會各記一筆。
 - **從哪裡來**：成功時由 `ingest_snapshot()` 寫入，失敗時由 `log_collection_failure()` 寫入。
 - **保留多久**：90 天，更舊的每天自動刪除。
 
@@ -258,7 +258,7 @@ select refresh_category_readings();
 |---|---|---|
 | `id` | 流水號 | 編號 |
 | `run_at` | 這次執行的時間 | 時間 |
-| `source` | 誰執行的：`gcp`（Google Cloud 台灣機房轉交，2026-12 起的主要來源）、`supabase`（Supabase 自己抓，2026-11-27 前的主要來源，之後每小時試一次）、`github`（備援）、`import`（手動匯入舊資料） | 文字 |
+| `source` | 誰執行的：`gcp`（Google Cloud 台灣機房轉交台電開放資料檔，2026-12 起的主要來源）、`gcp-web`（Google Cloud 轉交台電官網圖表檔，2026-12-07 起，補開放資料檔漏更新的時間點）、`supabase`（Supabase 自己抓，2026-11-27 前的主要來源，之後每小時試一次）、`github`（備援）、`import`（手動匯入舊資料） | 文字 |
 | `ok` | 成功還是失敗 | 是／否 |
 | `data_time` | 這次抓到的台電資料時間。失敗時是空值 | 時間 |
 | `units_seen` | 這次的資料裡有幾個機組 | 個 |

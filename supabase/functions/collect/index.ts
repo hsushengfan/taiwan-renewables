@@ -5,7 +5,9 @@
 //   A. Google Cloud 轉交（主要，每 3 分鐘）：2026-11-27 起台電擋掉國外的連線，
 //      Supabase 在東京抓不到，改由 Google Cloud 台灣機房（gcp/relay/）抓好資料後送過來。
 //      送來的請求要帶 x-relay-token，內容要和 Secrets 裡的 RELAY_TOKEN 一樣，
-//      否則拒收（避免別人送假資料進來）。來源記成 'gcp'。
+//      否則拒收（避免別人送假資料進來）。
+//      2026-12 起 Google 每次送兩份（台電的開放資料檔、官網圖表檔），用 x-relay-feed 分辨：
+//      開放資料檔記成 'gcp'，官網圖表檔記成 'gcp-web'。同一個時間點只會存一次。
 //   B. 自己抓（pg_cron 每小時一次）：台電哪天解除封鎖，這條路就會自己恢復。來源記成 'supabase'。
 //
 // 每次做的事：
@@ -31,7 +33,10 @@ const TAIPOWER_URL =
   "https://service.taipower.com.tw/data/opendata/apply/file/d006001/001.json";
 const RETRIES = 2; // 失敗後再試幾次
 const SOURCE = "supabase"; // 自己抓
-const RELAY_SOURCE = "gcp"; // Google Cloud 轉交
+const RELAY_SOURCES: Record<string, string> = { // Google Cloud 轉交（x-relay-feed → 來源名稱）
+  opendata: "gcp", // 台電開放資料檔
+  website: "gcp-web", // 台電官網圖表檔
+};
 
 const HEALTHCHECK_URL = Deno.env.get("HEALTHCHECK_URL");
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
@@ -193,7 +198,8 @@ Deno.serve(async (req) => {
     // 暗號不對：直接拒收，不記錄（避免別人灌假的失敗紀錄）
     return Response.json({ ok: false, error: "暗號不對" }, { status: 401 });
   }
-  const source = relayed ? RELAY_SOURCE : SOURCE;
+  // 沒寫 x-relay-feed 的（舊版轉交程式）當作開放資料檔
+  const source = relayed ? (RELAY_SOURCES[req.headers.get("x-relay-feed") ?? "opendata"] ?? "gcp-unknown") : SOURCE;
 
   try {
     let raw: { DateTime: string; aaData: unknown[] };
