@@ -247,6 +247,23 @@ select * from missing_slots();
 
 ---
 
+## 自動補漏掉的時間點（Edge Function backfill）
+
+台電的開放資料檔偶爾會漏更新一次（整個 10 分鐘沒有資料）。`backfill` 每天台灣時間 04:37 檢查最近 3 天，
+從 kiang/taipower_data 的公開存檔補上（它用台灣自架主機抓台電官網圖表檔，只保留 90 天）。補到資料會寄信。
+
+設定步驟（只要做一次）：
+
+1. **Edge Functions** → **Deploy a new function** → **Via Editor**，函式名稱填 `backfill`，
+   內容換成 `supabase/functions/backfill/index.ts` 的全部內容 → **Deploy function**。
+   （和 collect 共用 `RESEND_API_KEY`、`NOTIFY_EMAIL`，不用另外設定。）
+2. 在 `backfill` 的頁面按 **Test**（POST、body `{}`），應該回傳 `"ok": true` 和檢查結果。
+3. SQL Editor 執行 `supabase/migrations/025_backfill_schedule.sql`。
+
+手動補更久以前的：Test 的 body 改成 `{"days": 30}`（最多 85 天）。
+
+---
+
 ## 警報：Healthchecks.io
 
 收集程式每收到一筆**新的** 10 分鐘資料，就向 Healthchecks.io「報到」一次。

@@ -12,7 +12,7 @@
     格式不同，轉交程式會先轉成開放資料檔的格式。
     **目前關閉**（`gcp/relay/main.py` 的 `FETCH_WEBSITE = False`）：2026-12-07 實測，從國外（Supabase）和
     Google Cloud 台灣機房抓都是 403，換完整瀏覽器標頭也一樣，應該是擋雲端機房的 IP。
-    開放資料檔漏更新的時間點，從 kiang/taipower_data（台灣自架主機抓官網檔的公開存檔，只保留 90 天）手動補。
+    開放資料檔漏更新的時間點，由 Supabase 的 `backfill` 每天自動從 kiang/taipower_data（台灣自架主機抓官網檔的公開存檔，只保留 90 天）補上（見 `docs/supabase-setup.md`）。
   - 同一個時間點只會存一次（先到的那份）。
   存資料庫、Healthchecks 報到、新機組通知信都還是 `collect` 在做，沒有改。
 
