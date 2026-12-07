@@ -9,7 +9,10 @@
 - 2026-12-07 起每次抓**兩個**台電檔案，內容一樣，但台電分開更新，偶爾其中一個會漏一次：
   - 開放資料檔 `service.taipower.com.tw/.../001.json`：來源記成 `gcp`
   - 官網「今日電力資訊」圖表檔 `www.taipower.com.tw/.../genary.json`：來源記成 `gcp-web`。
-    格式不同，轉交程式會先轉成開放資料檔的格式。**從國外抓會 403**（Supabase 測過），所以只有 Google 這邊抓。
+    格式不同，轉交程式會先轉成開放資料檔的格式。
+    **目前關閉**（`gcp/relay/main.py` 的 `FETCH_WEBSITE = False`）：2026-12-07 實測，從國外（Supabase）和
+    Google Cloud 台灣機房抓都是 403，換完整瀏覽器標頭也一樣，應該是擋雲端機房的 IP。
+    開放資料檔漏更新的時間點，從 kiang/taipower_data（台灣自架主機抓官網檔的公開存檔，只保留 90 天）手動補。
   - 同一個時間點只會存一次（先到的那份）。
   存資料庫、Healthchecks 報到、新機組通知信都還是 `collect` 在做，沒有改。
 

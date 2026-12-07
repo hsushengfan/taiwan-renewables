@@ -26,6 +26,7 @@ import functions_framework
 TAIPOWER_URL = "https://service.taipower.com.tw/data/opendata/apply/file/d006001/001.json"
 WEBSITE_URL = "https://www.taipower.com.tw/d006/loadGraph/loadGraph/data/genary.json"
 RETRIES = 2
+FETCH_WEBSITE = False  # 官網檔目前擋雲端機房（見最上面的說明）
 
 # 官網檔的機組類型寫法 → 開放資料檔的寫法（2026-12 逐列比對兩個檔案整理出來的）。
 # 類型對不起來的話，資料庫會以為是新機組，所以遇到沒看過的類型就整份不送，並記成失敗，請人來看。
@@ -119,7 +120,8 @@ def send_to_supabase(body: str, feed: str):
 def relay(request):
     results = {}
     # 先送開放資料檔，再送官網檔；兩個互不影響，一個失敗另一個照送
-    for feed, fetch in (("opendata", fetch_opendata), ("website", fetch_website)):
+    feeds = [("opendata", fetch_opendata)] + ([("website", fetch_website)] if FETCH_WEBSITE else [])
+    for feed, fetch in feeds:
         try:
             body = json.dumps(fetch(), ensure_ascii=False)
         except Exception as e:
@@ -127,6 +129,6 @@ def relay(request):
         status, text = send_to_supabase(body, feed)
         results[feed] = {"supabase_status": status, "supabase_reply": text}
     print(json.dumps(results, ensure_ascii=False))
-    # 兩個都成功才回 200；有一個失敗就回 500，Cloud Scheduler 的紀錄看得出來
+    # 全部成功才回 200；有一個失敗就回 500，Cloud Scheduler 的紀錄看得出來
     ok = all(r["supabase_status"] == 200 for r in results.values())
     return json.dumps(results, ensure_ascii=False), 200 if ok else 500, {"Content-Type": "application/json"}
