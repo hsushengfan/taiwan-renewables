@@ -258,7 +258,7 @@ select refresh_category_readings();
 |---|---|---|
 | `id` | 流水號 | 編號 |
 | `run_at` | 這次執行的時間 | 時間 |
-| `source` | 誰執行的：`gcp`（Google Cloud 台灣機房轉交台電開放資料檔，2026-12 起的主要來源）、`gcp-web`（Google Cloud 轉交台電官網圖表檔；台電擋雲端機房，2026-12-07 試了 1 小時後關閉）、`supabase`（Supabase 自己抓，2026-11-27 前的主要來源，之後每小時試一次）、`github`（備援）、`import`（手動匯入舊資料） | 文字 |
+| `source` | 誰執行的：`gcp`（Google Cloud 台灣機房轉交台電開放資料檔，2026-12 起的主要來源）、`gcp-web`（Google Cloud 轉交台電官網圖表檔；台電擋雲端機房，2026-12-07 試了 1 小時後關閉）、`supabase`（Supabase 自己抓，2026-11-27 前的主要來源，之後每小時試一次）、`kiang`（每天自動從 kiang/taipower_data 補台電漏更新的時間點，2026-12 起）、`github`（備援）、`import`（手動匯入舊資料或手動補資料） | 文字 |
 | `ok` | 成功還是失敗 | 是／否 |
 | `data_time` | 這次抓到的台電資料時間。失敗時是空值 | 時間 |
 | `units_seen` | 這次的資料裡有幾個機組 | 個 |
@@ -584,6 +584,7 @@ RLS 開著、沒有 policy，只能透過 `api_company` 讀。
 | `refresh-daily-stats` | 每小時的第 20 分 | 重算 `daily_unit_stats` 的今天和昨天 | `003_daily_stats.sql` |
 | `usage-report` | 每天台灣時間 09:07 | 呼叫 Edge Function `usage-report`：記錄用量；每月 1 號寄用量報告，第一次超過 70%／85%／95% 時寄警告信 | `009_usage_report.sql` |
 | `cleanup-logs` | 每天台灣時間 03:07 | 刪除 90 天前的 `collection_runs`、7 天前的排程執行紀錄 | `002_schedule.sql` |
+| `backfill-daily` | 每天台灣時間 04:37 | 呼叫 Edge Function `backfill`：找最近 3 天 `readings` 缺的 10 分鐘時間點，從 kiang/taipower_data 的公開存檔補（來源記 `kiang`），補到才寄信 | `025_backfill_schedule.sql` |
 | `trec-sync-monthly` | 每月 15 日台灣時間 03:17 | 呼叫 Edge Function `trec-sync`：抓 T-REC 今年和去年的資料，驗算通過才更新；驗算不符或發現新業者時寄信 | `016_trec_schedule.sql` |
 | `cleanup-trec-sync-runs` | 每月 15 日台灣時間 03:27 | 刪除 3 年前的 `trec_sync_runs` | `016_trec_schedule.sql` |
 
