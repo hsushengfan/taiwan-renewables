@@ -250,7 +250,7 @@ select refresh_category_readings();
 ### `collection_runs`：收集紀錄
 
 - **一筆資料代表**：收集程式執行了一次（不管有沒有抓到新資料）。
-- **多久新增一次**：Google Cloud 轉交每 3 分鐘一筆（一天約 480 筆），Supabase 自己抓每小時一筆。GitHub 備援和手動匯入也會各記一筆。
+- **多久新增一次**：Google Cloud 轉交每 3 分鐘兩筆（`gcp`、`gcp-web` 各一筆，一天約 960 筆），Supabase 自己抓每小時一筆。GitHub 備援和手動匯入也會各記一筆。
 - **從哪裡來**：成功時由 `ingest_snapshot()` 寫入，失敗時由 `log_collection_failure()` 寫入。
 - **保留多久**：90 天，更舊的每天自動刪除。
 
@@ -258,7 +258,7 @@ select refresh_category_readings();
 |---|---|---|
 | `id` | 流水號 | 編號 |
 | `run_at` | 這次執行的時間 | 時間 |
-| `source` | 誰執行的：`gcp`（Google Cloud 台灣機房轉交，2026-12 起的主要來源）、`supabase`（Supabase 自己抓，2026-11-27 前的主要來源，之後每小時試一次）、`github`（備援）、`import`（手動匯入舊資料） | 文字 |
+| `source` | 誰執行的：`gcp`（Google Cloud 台灣機房轉交台電開放資料檔，2026-12 起的主要來源）、`gcp-web`（Google Cloud 轉交台電官網圖表檔，2026-12-07 起，補開放資料檔漏更新的時間點）、`supabase`（Supabase 自己抓，2026-11-27 前的主要來源，之後每小時試一次）、`github`（備援）、`import`（手動匯入舊資料） | 文字 |
 | `ok` | 成功還是失敗 | 是／否 |
 | `data_time` | 這次抓到的台電資料時間。失敗時是空值 | 時間 |
 | `units_seen` | 這次的資料裡有幾個機組 | 個 |
@@ -621,7 +621,7 @@ RLS 開著、沒有 policy，只能透過 `api_company` 讀。
 |---|---|---|
 | `api_meta()` | 分類、狀態、備註的中英文；全部機組的清單和最新一筆的數字；資料的起訖時間 | |
 | `api_category_series(開始, 結束, 粒度)` | 各分類的發電量（MW）和容量因數的時間序列 | 粒度 `10min` 最多 8 天、`hour` 最多 100 天、`day` 最多 5 年 |
-| `api_unit_series(開始, 結束, 分類, 機組)` | 機組每 10 分鐘的發電量（MW）、狀態代碼和備註原文。狀態 0 代表那個時間點沒有資料 | 最多 8 天；分類和機組至少要給一個 |
+| `api_unit_series(開始, 結束, 分類, 機組)` | 機組每 10 分鐘的發電量（MW）、狀態代碼和備註原文。狀態 0 代表那個時間點沒有資料 | 最多 8 天；分類和機組至少要給一個。只讀那段時間、那些機組的紀錄（`024_faster_unit_series.sql`，以前會讀整張 `readings` 導致逾時） |
 | `api_daily(開始日, 結束日, 分類, 機組)` | 每日彙總（發電量、容量因數等） | 沒指定機組最多 62 天；指定單一機組最多 5 年 |
 | `api_price()` | 電價走勢頁的全部資料：`avg_unit_prices`、`unit_costs`、`adjustments`、`required` | 沒有參數（資料量很小，一次全部回傳） |
 | `api_wheeling()` | 轉供費率頁的資料：`rates`（各年各種費率）、`docs`（每年的台電公告原檔） | 沒有參數 |

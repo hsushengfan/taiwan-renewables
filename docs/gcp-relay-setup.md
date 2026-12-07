@@ -6,6 +6,11 @@
   Supabase（東京）、GitHub（美國）都抓不到，台灣的瀏覽器可以。
 - 2026-12-03 用 Google Cloud 台灣機房（`asia-east1`，彰化）測試：IP 在台灣，6 秒抓到 213 個機組。
 - 所以改成：**Google Cloud 每 3 分鐘抓台電 → 轉交給 Supabase 的 `collect`**。
+- 2026-12-07 起每次抓**兩個**台電檔案，內容一樣，但台電分開更新，偶爾其中一個會漏一次：
+  - 開放資料檔 `service.taipower.com.tw/.../001.json`：來源記成 `gcp`
+  - 官網「今日電力資訊」圖表檔 `www.taipower.com.tw/.../genary.json`：來源記成 `gcp-web`。
+    格式不同，轉交程式會先轉成開放資料檔的格式。**從國外抓會 403**（Supabase 測過），所以只有 Google 這邊抓。
+  - 同一個時間點只會存一次（先到的那份）。
   存資料庫、Healthchecks 報到、新機組通知信都還是 `collect` 在做，沒有改。
 
 ```
@@ -180,7 +185,23 @@ https://raw.githubusercontent.com/hsushengfan/taiwan-renewables/main/supabase/mi
 
 - **暫停**：Google Cloud → Cloud Scheduler → `taipower-relay-every-3min` → 暫停（Pause）。
 - **看紀錄**：Cloud Shell 執行 `gcloud functions logs read taipower-relay --gen2 --region=asia-east1 --limit=20`。
-- **改了 `gcp/relay/main.py`**：在 Cloud Shell `git -C ~/taiwan-renewables pull`，再執行一次步驟 4 的 `gcloud functions deploy …`。
+- **改了 `gcp/relay/main.py`**：在 Cloud Shell 執行下面這段（和步驟 4 的部署指令一樣）：
+
+```bash
+PROJECT=tw-renewables-collector
+REGION=asia-east1
+git -C ~/taiwan-renewables pull
+ANON=$(grep -o 'eyJ[^"]*' ~/taiwan-renewables/site/js/config.js)
+gcloud functions deploy taipower-relay --gen2 --region=$REGION --runtime=python312 \
+  --source=$HOME/taiwan-renewables/gcp/relay --entry-point=relay --trigger-http --no-allow-unauthenticated \
+  --timeout=120s --memory=256Mi --max-instances=1 \
+  --service-account="taipower-relay@$PROJECT.iam.gserviceaccount.com" \
+  --set-secrets="RELAY_TOKEN=relay-token:latest" \
+  --set-env-vars="COLLECT_URL=https://xncisuhbbchycwvpedxd.supabase.co/functions/v1/collect,ANON_KEY=$ANON"
+```
+
+- **官網檔出現沒看過的機組類型**：`collection_runs` 會出現 `gcp-web` 失敗、訊息寫「沒看過的機組類型」。
+  在 `gcp/relay/main.py` 的 `WEBSITE_TYPES` 加上對照，再重新部署。開放資料檔不受影響。
 - **換暗號**：步驟 2（`create` 改 `versions add`）→ 步驟 3 第 1 點 → 重新部署函式（它只在啟動時讀暗號）。
 - **台電解除封鎖**（`collection_runs` 又出現 `source = 'supabase'` 且 `ok = true`）：
   可以把 Supabase 排程改回每 3 分鐘（023 的說明），再暫停 Cloud Scheduler，就不用付 Google 的費用。
