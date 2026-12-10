@@ -1,15 +1,19 @@
 // 從 api_meta 的資料裡查東西：分類的顏色、狀態和備註的名稱、各分類最新的合計
 import { name, getLang } from "./i18n.js";
 
-// 分類的顏色：[色系編號, 要不要斜線紋路]。同色系的第二個成員（民營、陸域風電）用斜線。
-const STYLE = {
-  coal: [0, false], ipp_coal: [0, true], gas: [1, false], ipp_gas: [1, true], other_thermal: [2, false],
-  storage: [3, false], hydro: [4, false], other_renewable: [5, false], solar: [6, false],
-  wind_onshore: [7, true], wind_offshore: [7, false],
-};
-export const catColorVar = (cat) => `--g${STYLE[cat.code][0]}`;
+// 分類的顏色：每個分類一個 CSS 變數（定義在 css/style.css 的 --c-xxx）。
+//   再生能源用鮮明的顏色，火力和儲能用低彩度的灰色、大地色，讓綠電在圖上最顯眼。
+//   相鄰兩層的顏色已經用配色檢查工具確認過：一般人和色盲的人都分得出來。
+export const catColorVar = (cat) => `--c-${cat.code.replace(/_/g, "-")}`;
 export const catColor = (cat) => `var(${catColorVar(cat)})`;
-export const catHatch = (cat) => STYLE[cat.code][1];
+export const catHatch = () => false;   // 以前用斜線紋路區分同色系，新配色每類各有顏色，不再需要
+
+// 堆疊圖由下往上的順序：再生能源貼著底線（最好讀出綠電總量），火力疊在上面
+export const STACK_ORDER = [
+  "wind_offshore", "wind_onshore", "solar", "hydro", "other_renewable",
+  "storage", "other_thermal", "ipp_gas", "gas", "ipp_coal", "coal",
+];
+export const stackSort = (cats) => [...cats].sort((a, b) => STACK_ORDER.indexOf(a.code) - STACK_ORDER.indexOf(b.code));
 
 export const categoryByCode = (meta, code) => meta.categories.find((c) => c.code === code);
 export const categoryById = (meta, id) => meta.categories.find((c) => c.id === id);

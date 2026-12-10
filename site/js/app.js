@@ -15,9 +15,10 @@
 //   render(root, ...) 用讀到的資料畫出畫面（換語言、改視窗大小時只重畫，不重讀）
 
 import { REFRESH_MS } from "./config.js";
-import { getMeta } from "./api.js";
-import { t, getLang, setLang } from "./i18n.js";
-import { $, el, taipeiIso } from "./util.js";
+import { getMeta, getCompanyRankings } from "./api.js";
+import { t, getLang, setLang, name } from "./i18n.js";
+import { $, el, fmt, taipeiIso } from "./util.js";
+import { catColor, stackSort } from "./model.js";
 import * as overview from "./views/overview.js";
 import * as category from "./views/category.js";
 import * as unit from "./views/unit.js";
@@ -123,13 +124,115 @@ function render() {
     if (b.disabled) b.title = t("rangeSoon");
   });
   $("#filters").hidden = !!state.route && !showsFilters(state.route.view);   // 關於頁、電價頁不需要時間範圍
+  $("#q").placeholder = t("searchPlaceholder");
+  $("#q").setAttribute("aria-label", t("searchLabel"));
+  markCurrent();
   if (!state.ctx) { document.title = t("title"); return; }
   const { meta } = state.ctx;
-  $("#asof").textContent = t("asof", `${meta.latest.slice(0, 10)} ${meta.latest.slice(11, 16)}`);
+  $("#asof").textContent = `${meta.latest.slice(5, 10).replace("-", "/")} ${meta.latest.slice(11, 16)}`;
+  $("#live").title = t("asof", `${meta.latest.slice(0, 10)} ${meta.latest.slice(11, 16)}`);
+  renderNav(meta);
   state.route.view.render($("#view"), state.ctx, state.data);
   const h = $("#view .pagetitle");
   document.title = h ? `${h.firstChild?.nextSibling?.textContent || h.textContent} | ${t("title")}` : t("title");
 }
+
+// =====================================================================
+// 左側選單：標出目前所在的頁面，列出各能源類型和目前的發電量
+// =====================================================================
+function markCurrent() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  const key = h.startsWith("company-") ? "companies" : h;
+  document.querySelectorAll(".side a[data-route]").forEach((a) => {
+    if (a.dataset.route === key) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+}
+
+function renderNav(meta) {
+  const sum = {};
+  meta.units.forEach((u) => { sum[u.category_id] = (sum[u.category_id] || 0) + (u.output_mw || 0); });
+  $("#navcats").replaceChildren(...stackSort(meta.categories).map((c) => {
+    const dot = el("i"); dot.style.background = catColor(c);
+    const a = el("a", { href: `#category-${c.code}` }, [dot, el("span", { textContent: name(c) }), el("span", { className: "mw", textContent: fmt(sum[c.id] || 0) })]);
+    a.dataset.route = `category-${c.code}`;
+    return a;
+  }));
+  markCurrent();
+}
+
+// =====================================================================
+// 搜尋：機組、能源類型、業者（業者名單第一次搜尋時才讀）
+// =====================================================================
+let companiesList = null;
+async function loadCompanies() {
+  if (companiesList) return;
+  companiesList = [];
+  try {
+    const d = await getCompanyRankings();
+    const seen = new Set();
+    [...(d.retailers || []), ...(d.generators || [])].forEach((c) => {
+      if (seen.has(c.id)) return;
+      seen.add(c.id);
+      companiesList.push(c);
+    });
+    showResults();
+  } catch { /* 讀不到業者就只搜機組和能源類型 */ }
+}
+
+let hits = [], sel = 0;
+function showResults() {
+  const q = $("#q"), box = $("#results"), s = q.value.trim().toLowerCase();
+  if (!s || !state.ctx) { box.hidden = true; q.setAttribute("aria-expanded", "false"); return; }
+  const meta = state.ctx.meta;
+  const match = (...names) => names.some((n) => n && n.toLowerCase().includes(s));
+  const catOf = (id) => meta.categories.find((c) => c.id === id);
+  hits = [
+    ...meta.categories.filter((c) => match(c.name_zh, c.name_en, c.code)).map((c) => ({ href: `#category-${c.code}`, title: name(c), sub: t("searchCategory"), color: catColor(c), v: "" })),
+    ...meta.units.filter((u) => match(u.name_zh, u.name_en)).map((u) => {
+      const c = catOf(u.category_id);
+      return { href: `#unit-${u.id}`, title: name(u), sub: `${t("searchUnit")} · ${c ? name(c) : ""}`, color: c ? catColor(c) : "var(--muted)", v: u.output_mw == null ? "" : fmt(u.output_mw, 1) + " MW" };
+    }),
+    ...(companiesList || []).filter((c) => match(c.short_name_zh, c.name_zh, c.name_en)).map((c) => ({ href: `#company-${c.id}`, title: (getLang() === "en" && c.name_en) || c.short_name_zh, sub: t("searchCompany"), color: "var(--accent)", v: "" })),
+  ].slice(0, 10);
+  sel = 0;
+  box.replaceChildren(...(hits.length ? hits.map((h, i) => {
+    const dot = el("i"); dot.style.background = h.color;
+    const a = el("a", { href: h.href, className: i === sel ? "on" : "", id: `res-${i}` }, [dot,
+      el("span", {}, [document.createTextNode(h.title), el("br"), el("small", { textContent: h.sub })]), el("span", { className: "v", textContent: h.v })]);
+    a.setAttribute("role", "option");
+    a.onclick = () => closeSearch();
+    return a;
+  }) : [el("p", { textContent: t("searchNone", q.value.trim()) })]));
+  box.hidden = false;
+  q.setAttribute("aria-expanded", "true");
+}
+function closeSearch() { $("#q").value = ""; $("#results").hidden = true; $("#q").setAttribute("aria-expanded", "false"); $("#q").blur(); }
+$("#q").addEventListener("focus", loadCompanies);
+$("#q").addEventListener("input", showResults);
+$("#q").addEventListener("keydown", (e) => {
+  const items = [...$("#results").querySelectorAll("a")];
+  if (e.key === "Escape") closeSearch();
+  else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && items.length) {
+    e.preventDefault();
+    sel = (sel + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length;
+    items.forEach((a, i) => a.classList.toggle("on", i === sel));
+    items[sel].scrollIntoView({ block: "nearest" });
+  } else if (e.key === "Enter" && items[sel]) { e.preventDefault(); location.hash = items[sel].getAttribute("href"); closeSearch(); }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); $("#q").focus(); }
+});
+document.addEventListener("click", (e) => { if (!e.target.closest(".search")) $("#results").hidden = true; });
+
+// =====================================================================
+// 手機：左上角的按鈕打開／關上選單；點選單裡的連結或選單外面就關上
+// =====================================================================
+const side = $("#side"), menuBtn = $("#menu");
+const setMenu = (open) => { side.classList.toggle("open", open); menuBtn.setAttribute("aria-expanded", open); };
+menuBtn.addEventListener("click", (e) => { e.stopPropagation(); setMenu(!side.classList.contains("open")); });
+document.addEventListener("click", (e) => {
+  if (side.classList.contains("open") && (!e.target.closest("#side") || e.target.closest("a"))) setMenu(false);
+});
 
 // =====================================================================
 // 使用者的操作
@@ -138,7 +241,7 @@ document.querySelectorAll("[data-lang]").forEach((b) => { b.onclick = () => { se
 document.querySelectorAll("#ranges button").forEach((b) => {
   b.onclick = () => { if (!RANGES[b.dataset.range]) return; state.range = b.dataset.range; render(); load(); trackEvent("range-" + b.dataset.range); };
 });
-window.addEventListener("hashchange", load);
+window.addEventListener("hashchange", () => { markCurrent(); load(); });
 let resizeTimer, lastWidth = innerWidth;
 window.addEventListener("resize", () => {
   if (innerWidth === lastWidth) return;          // 手機捲動時網址列伸縮也會觸發 resize，寬度沒變就不重畫

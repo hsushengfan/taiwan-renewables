@@ -20,40 +20,80 @@
   <meta property="og:image:alt" content="台灣各能源發電量的堆疊面積圖">
   <meta name="twitter:card" content="summary_large_image">
 
+  <!-- 字型：中文用 Noto Sans TC，時間和數字刻度用 IBM Plex Mono（Google Fonts 免費字型） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1><a href="#" class="home" data-t="title"></a></h1>
-    <span class="sub" id="asof"></span>
-    <nav class="topnav"><a href="#price" data-t="navPrice"></a><a href="#wheeling" data-t="navWheeling"></a><a href="#companies" data-t="navCompanies"></a><a href="#about" data-t="navAbout"></a></nav>
+<!-- 版面：左邊是導覽選單，右邊上方是搜尋列，下面是每一頁的內容（設計參考 unslop，CC BY 4.0） -->
+<div class="app">
+  <aside class="side" id="side">
+    <a class="brand" href="#">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="14" width="4" height="8" rx="1" fill="var(--c-coal)"/><rect x="8" y="9" width="4" height="13" rx="1" fill="var(--c-solar)"/><rect x="14" y="5" width="4" height="17" rx="1" fill="var(--c-wind-offshore)"/><rect x="20" y="11" width="2" height="11" rx="1" fill="var(--c-hydro)"/></svg>
+      <span data-t="title"></span>
+    </a>
+    <nav class="nav" aria-labelledby="ng-live">
+      <h3 id="ng-live" data-t="navGroupLive"></h3>
+      <a href="#" data-route=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg><span data-t="navOverview"></span></a>
+      <!-- 各能源類型（附目前發電量），由 app.js 依資料產生 -->
+      <div class="sub" id="navcats"></div>
+    </nav>
+    <nav class="nav" aria-labelledby="ng-market">
+      <h3 id="ng-market" data-t="navGroupMarket"></h3>
+      <a href="#price" data-route="price"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20"/><path d="M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span data-t="navPrice"></span></a>
+      <a href="#wheeling" data-route="wheeling"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></svg><span data-t="navWheeling"></span></a>
+    </nav>
+    <nav class="nav" aria-labelledby="ng-co">
+      <h3 id="ng-co" data-t="navGroupCompanies"></h3>
+      <a href="#companies" data-route="companies"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V10"/><path d="M12 20V4"/><path d="M18 20v-7"/></svg><span data-t="navCompaniesRank"></span></a>
+    </nav>
+    <nav class="nav" aria-labelledby="ng-help">
+      <h3 id="ng-help" data-t="navGroupHelp"></h3>
+      <a href="#about" data-route="about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/></svg><span data-t="navAbout"></span></a>
+    </nav>
     <div class="seg lang" role="group" aria-label="Language">
       <button type="button" data-lang="zh">中文</button>
       <button type="button" data-lang="en">EN</button>
     </div>
-  </header>
+    <div class="sidefoot">
+      <p data-t="sideSource"></p>
+    </div>
+  </aside>
 
-  <div id="banner" class="banner" hidden></div>
+  <div class="main">
+    <div class="top">
+      <button class="menu" id="menu" type="button" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="vh" data-t="menu"></span></button>
+      <div class="search" role="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="q" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
+        <kbd aria-hidden="true">/</kbd>
+        <div class="results" id="results" role="listbox" hidden></div>
+      </div>
+      <div class="filters" id="filters">
+        <div class="seg" role="group" id="ranges">
+          <button type="button" data-range="24h" data-t="range24h"></button>
+          <button type="button" data-range="7d" data-t="range7d"></button>
+          <button type="button" data-range="30d" data-t="range30d" disabled></button>
+          <button type="button" data-range="1y" data-t="range1y" disabled></button>
+        </div>
+      </div>
+      <div class="live" id="live"><i aria-hidden="true"></i><span data-t="asofShort"></span><b id="asof"></b></div>
+    </div>
 
-  <div class="filters" id="filters">
-    <div class="seg" role="group" id="ranges">
-      <button type="button" data-range="24h" data-t="range24h"></button>
-      <button type="button" data-range="7d" data-t="range7d"></button>
-      <button type="button" data-range="30d" data-t="range30d" disabled></button>
-      <button type="button" data-range="1y" data-t="range1y" disabled></button>
+    <div class="content">
+      <div id="banner" class="banner" hidden></div>
+      <!-- 這裡的內容由 js/views/ 裡的程式依照網址產生：總覽、能源類型頁、機組頁 -->
+      <main id="view" class="view"></main>
+      <footer>
+        <p><span data-t="footSource"></span> ·
+           <a href="https://data.gov.tw/dataset/8931" target="_blank" rel="noopener">data.gov.tw</a> ·
+           <a href="#about" data-t="footMethod"></a></p>
+        <p data-t="footNote"></p>
+      </footer>
     </div>
   </div>
-
-  <!-- 這裡的內容由 js/views/ 裡的程式依照網址產生：總覽、能源類型頁、機組頁 -->
-  <main id="view" class="view"></main>
-
-  <footer>
-    <p><span data-t="footSource"></span> ·
-       <a href="https://data.gov.tw/dataset/8931" target="_blank" rel="noopener">data.gov.tw</a> ·
-       <a href="#about" data-t="footMethod"></a></p>
-    <p data-t="footNote"></p>
-  </footer>
 </div>
 <script type="module" src="js/app.js"></script>
 </body>
