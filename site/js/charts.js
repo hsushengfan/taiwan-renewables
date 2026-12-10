@@ -133,8 +133,10 @@ function crosshair(g, times, rowsAt) {
 // ---------------------------------------------------------------------
 // 堆疊面積圖（總覽頁）
 //   layers：由下往上的每一層 { label, color, hatch, values }
+//   subtotal：{ count, label, color } 最下面 count 層的合計（例如再生能源），
+//             在它的上緣畫一條粗線、右端標出最新的占比，提示框也多一列小計
 // ---------------------------------------------------------------------
-export function stackedChart(container, { times, bucket, from, layers }) {
+export function stackedChart(container, { times, bucket, from, layers, subtotal }) {
   const g = setup(container, { times, from });
   g.svg.setAttribute("aria-label", t("chartTitle"));
   if (!times.length) return;
@@ -152,13 +154,32 @@ export function stackedChart(container, { times, bucket, from, layers }) {
     if (!d) return;
     g.svg.append(svgEl("path", {
       d, fill: layer.hatch ? hatchPattern(g, "h" + n, layer.color) : layer.color,
-      stroke: cssVar("--surface"), "stroke-width": longRange ? 0.75 : 1.5, "stroke-linejoin": "round",
+      stroke: cssVar("--surface"), "stroke-width": longRange ? 0.75 : 1, "stroke-linejoin": "round",
     }));
   });
 
+  // 小計（再生能源）的上緣線，和右端的占比標籤
+  const subAt = (i) => layers.slice(0, subtotal?.count || 0).reduce((s, l) => s + val(l, i), 0);
+  if (subtotal) {
+    const line = times.map((_, i) => subAt(i));
+    segs.filter(([a, b]) => b > a).forEach(([a, b]) => {
+      const pts = [];
+      for (let i = a; i <= b; i++) pts.push(`${g.x(i).toFixed(1)},${y(line[i]).toFixed(1)}`);
+      g.svg.append(svgEl("polyline", { points: pts.join(" "), fill: "none", stroke: subtotal.color, "stroke-width": 2, "stroke-linejoin": "round" }));
+    });
+    const last = times.length - 1;
+    if (totals[last] > 0) {
+      const lab = svgEl("text", { x: g.x(last) - 6, y: y(line[last]) - 8, "text-anchor": "end", class: "sublabel" });
+      lab.style.fill = subtotal.color;
+      lab.textContent = `${subtotal.label} ${((line[last] / totals[last]) * 100).toFixed(1)}%`;
+      g.svg.append(lab);
+    }
+  }
+
   crosshair(g, times, (i) => [
-    ...[...layers].reverse().map((l) => [l.label, fmt(val(l, i)), l.color]),
-    [t("total"), fmt(totals[i]) + " MW", null, true],
+    ...layers.map((l) => [l.label, fmt(val(l, i)), l.color]),
+    ...(subtotal ? [[`${subtotal.label} ${totals[i] ? ((subAt(i) / totals[i]) * 100).toFixed(1) : "—"}%`, fmt(subAt(i)) + " MW", null, true]] : []),
+    [t("total"), fmt(totals[i]) + " MW", null, !subtotal],
   ]);
 }
 
