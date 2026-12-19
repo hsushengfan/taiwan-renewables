@@ -1,0 +1,83 @@
+# GitHub Actions：每天把舊的每 10 分鐘原始紀錄備份到 repo，再從 Supabase 刪掉（方案 B）
+#
+# 為什麼：Supabase 免費方案的資料庫上限 500 MB。舊資料存成壓縮檔放在 site/data/readings/，
+# 會跟著網站一起發布，大家都能下載；資料庫只留最近 60 天。說明見 docs/archive.md。
+#
+# 每天台灣時間 05:23 跑（在補資料程式 backfill 04:37 之後）：
+#   1. 備份：7 天前以前、還沒備份的日子，一天存成一個 .csv.gz
+#   2. commit、push 進 main，並重新部署網站（讓新檔案可以下載）
+#   3. 刪除：資料庫裡 60 天前以前、而且已經備份好的日子
+#      （一定在第 2 步 push 成功之後才做；push 失敗就不會刪）
+#
+# 需要 GitHub repo 的 Settings → Secrets 裡有 SUPABASE_URL、SUPABASE_SERVICE_KEY。
+# 也可以在 Actions 分頁選這個 workflow，按 Run workflow 手動執行。
+
+name: 備份舊的原始紀錄
+
+on:
+  schedule:
+    - cron: "23 21 * * *"   # UTC 21:23 = 台灣時間 05:23
+  workflow_dispatch:
+    inputs:
+      skip_delete:
+        description: "只備份、不刪資料庫（第一次執行時建議勾選，先檢查檔案）"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # 要把備份檔 commit 進 repo
+  actions: write    # 要觸發「部署網站」（用 GITHUB_TOKEN push 的 commit 不會自動觸發其他 workflow）
+
+concurrency:
+  group: archive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+    steps:
+      - name: 下載 repo 內容
+        uses: actions/checkout@v4
+
+      - name: 備份（存成檔案）
+        run: python3 archive_readings.py export
+
+      - name: 存進 GitHub
+        id: push
+        run: |
+          git config user.name "archive-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/data
+          if git diff --cached --quiet; then
+            echo "沒有新的備份檔"
+          else
+            git commit -m "備份原始紀錄 $(TZ=Asia/Taipei date +%F)"
+            git push
+            echo "pushed=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 刪除資料庫裡 60 天前以前、已備份的日子
+        if: ${{ !inputs.skip_delete }}
+        run: python3 archive_readings.py delete
+
+      - name: 刪除時有日子要重新備份：更新清單
+        if: ${{ always() && !inputs.skip_delete }}
+        run: |
+          git add site/data
+          if ! git diff --cached --quiet; then
+            git commit -m "備份清單：有日子要重新備份"
+            git push
+          fi
+
+      - name: 重新部署網站
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "$(git log origin/main --since='1 hour ago' --format=%h -- site/data)" ]; then
+            gh workflow run pages.yml --ref main
+          fi

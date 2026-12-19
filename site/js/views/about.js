@@ -10,8 +10,63 @@ import { getLang } from "../i18n.js";
 import { el } from "../util.js";
 import { crumbs } from "./category.js";
 
+// 每 10 分鐘原始紀錄的備份清單（archive_readings.py 每天更新；還沒有備份時是 null）
 export async function load() {
-  return {};
+  try {
+    const resp = await fetch("data/readings/index.json", { cache: "no-cache" });
+    return { archive: resp.ok ? await resp.json() : null };
+  } catch {
+    return { archive: null };
+  }
+}
+
+const ARCHIVE_TEXT = {
+  zh: {
+    title: "下載完整的每 10 分鐘資料",
+    intro: "每個機組每 10 分鐘的原始紀錄，一天一個檔案（gzip 壓縮的 CSV，台灣時間 00:00～23:50）。檔案在資料滿 7 天後產生；最近 7 天請用各頁面的「下載 CSV」。",
+    cols: "欄位：time_taipei（台灣時間）、unit_id（機組代號）、output_mw（淨發電量 MW）、capacity_mw（裝置容量 MW）、status_id（狀態代號）、remark（台電備註原文）。",
+    lookup: "代號對照表：", sep: "、", units: "機組 units.csv", statuses: "狀態 statuses.csv",
+    none: "備份檔準備中，第一批檔案產生後會顯示在這裡。",
+    month: (m, n, kb) => `${m}（${n} 天，約 ${kb} KB）`,
+  },
+  en: {
+    title: "Download the full 10-minute data",
+    intro: "Raw 10-minute records for every unit, one file per day (gzip-compressed CSV, 00:00–23:50 Taiwan time). Files are created once a day is 7 days old; for the latest 7 days, use the \"Download CSV\" buttons on each page.",
+    cols: "Columns: time_taipei (Taiwan time), unit_id, output_mw (net output, MW), capacity_mw (installed capacity, MW), status_id, remark (Taipower's original remark).",
+    lookup: "Lookup tables: ", sep: ", ", units: "units.csv", statuses: "statuses.csv",
+    none: "The archive is being prepared; files will appear here once the first batch is created.",
+    month: (m, n, kb) => `${m} (${n} days, about ${kb} KB)`,
+  },
+};
+
+// 備份檔清單：依月份分組，每個月可以展開看每一天的檔案
+function archiveCard(archive) {
+  const tx = ARCHIVE_TEXT[getLang()];
+  const card = el("section", { className: "card prose" }, [
+    el("h3", { textContent: tx.title }),
+    el("p", { textContent: tx.intro }),
+    el("p", { textContent: tx.cols }),
+    el("p", {}, [document.createTextNode(tx.lookup),
+      el("a", { href: "data/units.csv", textContent: tx.units, download: "" }), document.createTextNode(tx.sep),
+      el("a", { href: "data/statuses.csv", textContent: tx.statuses, download: "" })]),
+  ]);
+  const days = Object.entries(archive?.days || {});
+  if (!days.length) {
+    card.append(el("p", { className: "dim", textContent: tx.none }));
+    return card;
+  }
+  const months = {};
+  days.forEach(([day, info]) => (months[day.slice(0, 7)] ||= []).push([day, info]));
+  Object.keys(months).sort().reverse().forEach((m) => {
+    const list = months[m];
+    const kb = Math.round(list.reduce((s, [, i]) => s + (i.bytes || 0), 0) / 1024);
+    card.append(el("details", {}, [
+      el("summary", { textContent: tx.month(m, list.length, kb.toLocaleString()) }),
+      el("p", { className: "files" }, list.map(([day]) =>
+        el("a", { href: `data/readings/${day.slice(0, 4)}/${day}.csv.gz`, textContent: day.slice(5), download: "" }))),
+    ]));
+  });
+  return card;
 }
 
 const REPO = "https://github.com/hsushengfan/taiwan-renewables";
@@ -33,6 +88,7 @@ const CONTENT = {
     <li>台灣電力公司「各機組發電量即時資訊」，經<a href="https://data.gov.tw/dataset/8931" target="_blank" rel="noopener">政府資料開放平臺</a>取得。</li>
     <li>台電約每 10 分鐘更新一次。本網站每 3 分鐘檢查一次，保存每一個時間點，目前共 <b data-fill="units"></b> 個機組。</li>
     <li>資料從 <b data-fill="since"></b>（台灣時間）開始。台電不提供這份資料的歷史紀錄，所以更早的資料無法補回。</li>
+    <li>每 10 分鐘的原始紀錄全部保存：最近 60 天放在資料庫，更舊的一天存成一個檔案，可以在本頁最下面下載。</li>
   </ul>
 </section>
 
@@ -155,6 +211,7 @@ const CONTENT = {
     <li>Taiwan Power Company, real-time generation by unit, via the <a href="https://data.gov.tw/dataset/8931" target="_blank" rel="noopener">Government Open Data Platform</a>.</li>
     <li>Taipower updates the data about every 10 minutes. This site checks every 3 minutes and keeps every snapshot. It currently tracks <b data-fill="units"></b> units.</li>
     <li>Data starts on <b data-fill="since"></b> (Taiwan time). Taipower does not publish a history of this dataset, so earlier data cannot be recovered.</li>
+    <li>Every 10-minute record is kept: the latest 60 days are in the database, and older days are saved as one file per day, downloadable at the bottom of this page.</li>
   </ul>
 </section>
 
@@ -263,7 +320,7 @@ const CONTENT = {
   },
 };
 
-export function render(root, ctx) {
+export function render(root, ctx, data) {
   const c = CONTENT[getLang()];
   const body = el("div", { className: "about" });
   body.innerHTML = c.html;
@@ -272,5 +329,6 @@ export function render(root, ctx) {
   root.replaceChildren(
     el("div", { className: "pagehead" }, [crumbs([[c.crumb, "#"], [c.title]]), el("h2", { className: "pagetitle", textContent: c.title })]),
     ...body.children,
+    archiveCard(data?.archive),
   );
 }
