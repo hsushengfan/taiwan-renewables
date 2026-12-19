@@ -5,7 +5,8 @@ import { el, fmt, pct, taipeiDay, HOURS_PER_POINT } from "../util.js";
 import { areaChart } from "../charts.js";
 import { catColorVar, catHatch, categoryById, unitById, statusLabels, statusName, remarkText } from "../model.js";
 import { statTiles, table } from "./overview.js";
-import { crumbs, swatch, statusKey, periodText } from "./category.js";
+import { crumbs, swatch, statusKey, periodText, rangeSlug, SOURCE, num, ratio, csvTimeText } from "./category.js";
+import { downloadButton, cardFoot } from "../download.js";
 
 // 狀態「狀態不明」(5)、「試運轉」(6) 的時間點不算容量因數（和資料庫的 statuses.excluded_from_stats 一致）
 const EXCLUDED = new Set([5, 6]);
@@ -57,7 +58,15 @@ export function render(root, ctx, data) {
     el("div", { className: "cardhead" }, [el("h2", { textContent: t("unitChartTitle") }),
       el("span", { className: "sub", textContent: `${t("statEnergy")} ${fmt(energyMwh / t("energyUnit"))} ${t("energyLabel")}` })]),
     chartBox,
-    statusKey(meta)]);
+    statusKey(meta),
+    cardFoot([SOURCE()], ctx.toLabel, downloadButton(`taiwan-power-unit-${unit.id}-${rangeSlug(ctx)}.csv`, () => [
+      [t("csvTime"), t("csvOutput"), t("csvCf"), t("csvStatus"), t("csvRemark")],
+      ...series.times.map((time, i) => {
+        const st = s.status[i], ok = cap && s.output[i] != null && st && !EXCLUDED.has(st);
+        return [csvTimeText(time), num(s.output[i]), ok ? ratio(Math.max(0, Math.min(1, s.output[i] / cap))) : "",
+          st ? statusName(meta, st) || "" : "", s.remark[i] ? remarkText(meta, s.remark[i]) : ""];
+      }),
+    ]))]);
 
   // 每日紀錄：新的在上面
   const rows = [...daily].reverse().map((d) => {
@@ -73,7 +82,12 @@ export function render(root, ctx, data) {
   const dailyCard = el("section", { className: "card" }, [
     el("div", { className: "cardhead" }, [el("h2", { textContent: t("dailyTitle") })]),
     table([t("colDay"), t("colDayEnergy"), t("cf"), t("colCompleteness"), [t("colFlags"), "c"]], rows),
-    el("p", { className: "note", textContent: t("dailyNote") })]);
+    el("p", { className: "note", textContent: t("dailyNote") }),
+    cardFoot([SOURCE()], daily.length ? daily[daily.length - 1].day : "", downloadButton(`taiwan-power-unit-${unit.id}-daily.csv`, () => [
+      [t("colDay"), t("colDayEnergy"), t("cf"), t("colCompleteness"), t("colFlags")],
+      ...[...daily].reverse().map((d) => [d.day, num(d.generation_kwh / 1000 / t("energyUnit")), ratio(d.capacity_factor), ratio(d.intervals_present / 144),
+        Object.entries(d.flagged_remarks || {}).map(([r, n]) => `${remarkText(meta, r)} ${t("times", n)}`).join("、")]),
+    ]))]);
 
   root.replaceChildren(head, stats, chartCard, dailyCard);
   areaChart(chartBox, {

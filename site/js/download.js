@@ -21,8 +21,9 @@ export function toCsv(rows) {
   return "﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
 }
 
-export function downloadButton(filename, getRows) {
-  const b = el("button", { type: "button", className: "dl", textContent: t("downloadCsv") });
+//   label：按鈕上的字，沒給就是「下載 CSV」（同一張卡片有兩個下載按鈕時用來區分）
+export function downloadButton(filename, getRows, label) {
+  const b = el("button", { type: "button", className: "dl", textContent: label || t("downloadCsv") });
   b.onclick = () => {
     const blob = new Blob([toCsv(getRows())], { type: "text/csv;charset=utf-8" });
     const a = el("a", { href: URL.createObjectURL(blob), download: filename });
@@ -45,6 +46,8 @@ export function cardFoot(sources, updated, button) {
   });
   const kids = [src];
   if (updated) kids.push(el("span", { textContent: t("updatedLabel") + t("colon") + updated }));
-  if (button) kids.push(button);
+  // button 可以是一個按鈕，或好幾個按鈕的陣列
+  if (Array.isArray(button)) kids.push(el("span", { className: "dls" }, button));
+  else if (button) kids.push(button);
   return el("div", { className: "cardfoot" }, kids);
 }
