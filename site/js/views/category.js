@@ -3,8 +3,17 @@ import { getCategorySeries, getUnitSeries, getDaily } from "../api.js";
 import { t, name, locale, taipowerType } from "../i18n.js";
 import { el, fmt, pct, mean, taipeiDay, HOURS_PER_POINT } from "../util.js";
 import { areaChart, sparkline, statusStrip, STATUS_COLOR } from "../charts.js";
-import { catColor, catColorVar, catHatch, latestByCategory, statusLabels, remarkText, categoryByCode } from "../model.js";
+import { catColor, catColorVar, catHatch, latestByCategory, statusLabels, remarkText, categoryByCode, statusName } from "../model.js";
 import { statTiles, table } from "./overview.js";
+import { downloadButton, cardFoot } from "../download.js";
+
+// CSV 用的數字：空值留空白，其他固定小數位數（不加千分位，Excel 才讀得成數字）
+export const num = (v, d = 1) => (v == null || Number.isNaN(v) ? "" : Number(v).toFixed(d));
+export const ratio = (v) => (v == null || Number.isNaN(v) ? "" : (v * 100).toFixed(1) + "%");
+export const csvTimeText = (iso) => iso.slice(0, 16).replace("T", " ");
+// 資料來源（圖表下方顯示）
+export const SOURCE = () => [t("footSource").replace(/^[^：:]*[：:]\s*/, ""), "https://data.gov.tw/dataset/8931"];
+
 
 let sortKey = "now", sortDir = -1;   // 機組表目前的排序
 
@@ -41,7 +50,11 @@ export function render(root, ctx, data) {
   const chartCard = el("section", { className: "card" }, [
     el("div", { className: "cardhead" }, [el("h2", { textContent: t("catChartTitle", name(cat)) })]),
     chartBox,
-    el("p", { className: "note", textContent: t("catNote2") })]);
+    el("p", { className: "note", textContent: t("catNote2") }),
+    cardFoot([SOURCE()], ctx.toLabel, downloadButton(`taiwan-power-${cat.code}-${rangeSlug(ctx)}.csv`, () => [
+      [t("csvTime"), t("csvOutput"), t("csvCf")],
+      ...series.times.map((time, i) => [csvTimeText(time), num(s.output[i]), ratio(s.cf[i])]),
+    ]))]);
 
   root.replaceChildren(head, stats, chartCard, unitsCard(ctx, cat, unitSeries, daily));
   areaChart(chartBox, {
@@ -115,7 +128,25 @@ function unitsCard(ctx, cat, unitSeries, daily) {
       el("div", { className: "cardhead" }, [el("h2", { textContent: t("unitTitle") }), el("span", { className: "sub", textContent: t("unitHint") })]),
       el("div", { className: "scroll" }, [el("table", {}, [thead, el("tbody", {}, trs)])]),
       statusKey(meta),
-      el("p", { className: "note", textContent: t("unitNote") }));
+      el("p", { className: "note", textContent: t("unitNote") }),
+      cardFoot([SOURCE()], ctx.toLabel, [
+        // 機組表：照畫面上的排序
+        downloadButton(`taiwan-power-${cat.code}-units-${rangeSlug(ctx)}.csv`, () => [
+          [t("csvNameZh"), t("csvNameEn"), t("csvTaipowerType"), t("colCapacity"), t("colNow"), t("colUnitCf"), t("colRemark")],
+          ...rows.map((r) => [r.u.name_zh, r.u.name_en || "", r.u.type || "", num(r.cap), num(r.now), ratio(r.cf), r.u.remark ? remarkText(meta, r.u.remark) : ""]),
+        ], t("downloadUnitTable")),
+        // 每 10 分鐘明細：每個機組每個時間點一列（發電量、狀態、備註）
+        downloadButton(`taiwan-power-${cat.code}-units-10min-${rangeSlug(ctx)}.csv`, () => {
+          const out = [[t("csvTime"), t("csvNameZh"), t("csvNameEn"), t("csvOutput"), t("csvStatus"), t("csvRemark")]];
+          rows.forEach((r) => unitSeries.times.forEach((time, i) => {
+            const st = r.s.status[i];
+            if (!st && r.s.output[i] == null) return;        // 這個時間點沒有資料
+            out.push([csvTimeText(time), r.u.name_zh, r.u.name_en || "", num(r.s.output[i]),
+              st ? statusName(meta, st) || "" : "", r.s.remark[i] ? remarkText(meta, r.s.remark[i]) : ""]);
+          }));
+          return out;
+        }, t("downloadUnitDetail")),
+      ]));
   };
   draw();
   return card;
@@ -151,3 +182,9 @@ export function statusKey(meta) {
 }
 
 export const periodText = (ctx) => t("statEnergyNote", ctx.fromLabel, ctx.toLabel);
+
+// 下載檔名用的期間代號，例如 24h、7d
+export const rangeSlug = (ctx) => {
+  const days = Math.round((ctx.to - ctx.from) / 86400e3);
+  return days > 1 ? `${days}d` : "24h";
+};

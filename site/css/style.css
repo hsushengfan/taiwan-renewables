@@ -332,3 +332,6 @@ td.sortcol{font-weight:600}
 /* 英文名稱比較長，排行的名稱欄放寬 */
 :lang(en) .rank .it{grid-template-columns:8px 9.5em minmax(0,1fr) auto}
 :lang(en) .cos .it{grid-template-columns:9.5em minmax(0,1fr) auto}
+/* 同一張卡片有兩個下載按鈕時，排在一起靠右 */
+.cardfoot .dls{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}
+.cardfoot .dls button.dl{margin-left:0}
