@@ -1,0 +1,8 @@
+id,name,name_en
+1,正常,Normal
+2,主動少發,Voluntary curtailment
+3,部分停機,Partial outage
+4,停機,Outage
+5,狀態不明,Unknown
+6,試運轉,Commissioning
+7,其他備註,Other remark

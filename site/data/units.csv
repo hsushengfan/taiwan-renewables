@@ -1,0 +1,192 @@
+id,type,name,name_en,category_id
+1,儲能,大觀二#1,Takuan 2 #1,6
+2,儲能,大觀二#2,Takuan 2 #2,6
+3,儲能,大觀二#3,Takuan 2 #3,6
+4,儲能,大觀二#4,Takuan 2 #4,6
+5,儲能,明潭#1,Mingtan #1,6
+6,儲能,明潭#2,Mingtan #2,6
+7,儲能,明潭#3,Mingtan #3,6
+8,儲能,明潭#4,Mingtan #4,6
+9,儲能,明潭#5,Mingtan #5,6
+10,儲能,明潭#6,Mingtan #6,6
+11,儲能,電池,Battery Storage,6
+12,其它再生能源,台電自有地熱,Taipower Geothermal,8
+13,其它再生能源,生質能(Biofuel),Biomass,8
+14,其它再生能源,購電地熱,Purchased Geothermal,8
+15,太陽能,其它台電自有,Other Taipower-owned Solar,9
+16,太陽能,其它購電太陽能,Other Purchased Solar,9
+17,太陽能,南鹽光,Nanyan Solar,9
+18,太陽能,向陽光,Xiangyang Solar,9
+19,太陽能,天篷光,Tianpeng Solar,9
+20,太陽能,天英光,Tianying Solar,9
+21,太陽能,天衝光,Tianchong Solar,9
+22,太陽能,寶興光,Baoxing Solar,9
+23,太陽能,崙尾光,Lunwei Solar,9
+24,太陽能,廷和光,Tinghe Solar,9
+25,太陽能,彰濱光,Changbin Solar,9
+26,太陽能,志光光,Zhiguang Solar,9
+27,太陽能,新和光,Xinhe Solar,9
+28,太陽能,星崙光,Xinglun Solar,9
+29,太陽能,星崴光,Xingwei Solar,9
+30,太陽能,星股光,Xinggu Solar,9
+31,太陽能,昱昶光,Yuchang Solar,9
+32,太陽能,永堯光,Yongyao Solar,9
+33,太陽能,生利光,Shengli Solar,9
+34,太陽能,碩力光,Shuoli Solar,9
+35,太陽能,聯華光,Lianhua Solar,9
+36,民營電廠-燃氣,嘉惠#1,Chiahui #1,4
+37,民營電廠-燃氣,嘉惠#2,Chiahui #2,4
+38,民營電廠-燃氣,國光#1,Kuokuang #1,4
+39,民營電廠-燃氣,新桃#1,Hsintao #1,4
+40,民營電廠-燃氣,星元#1,Hsingyuan #1,4
+41,民營電廠-燃氣,星彰#1,Hsingchang #1,4
+42,民營電廠-燃氣,海湖#1,Haihu #1,4
+43,民營電廠-燃氣,海湖#2,Haihu #2,4
+44,民營電廠-燃氣,豐德#1,Fengte #1,4
+45,民營電廠-燃氣,豐德#2,Fengte #2,4
+46,民營電廠-燃氣,豐德#3,Fengte #3,4
+47,民營電廠-燃煤,和平#1,Hoping #1,2
+48,民營電廠-燃煤,和平#2,Hoping #2,2
+49,水力,中部小水力,Central Small Hydro,7
+50,水力,其它購電小水力,Other Purchased Small Hydro,7
+51,水力,北部小水力,Northern Small Hydro,7
+52,水力,卑南,Peinan,7
+53,水力,卓蘭#1,Cholan #1,7
+54,水力,卓蘭#2,Cholan #2,7
+55,水力,南部小水力,Southern Small Hydro,7
+56,水力,名間,Mingchien,7
+57,水力,嘉南西口、烏山頭和八田,"Chianan Hsikou, Wushantou & Hatta",7
+58,水力,大觀一#1,Takuan 1 #1,7
+59,水力,大觀一#2,Takuan 1 #2,7
+60,水力,大觀一#3,Takuan 1 #3,7
+61,水力,大觀一#4,Takuan 1 #4,7
+62,水力,大觀一#5,Takuan 1 #5,7
+63,水力,天輪#1,Tienlun #1,7
+64,水力,天輪#2,Tienlun #2,7
+65,水力,天輪#3,Tienlun #3,7
+66,水力,天輪#4,Tienlun #4,7
+67,水力,天輪#5,Tienlun #5,7
+68,水力,德基#1,Techi #1,7
+69,水力,德基#2,Techi #2,7
+70,水力,德基#3,Techi #3,7
+71,水力,捷祥關山,Chiehhsiang Kuanshan,7
+72,水力,曾文#1,Tsengwen #1,7
+73,水力,東部小水力,Eastern Small Hydro,7
+74,水力,松林#1&2,Sunglin #1&2,7
+75,水力,水里#1,Shuili #1,7
+76,水力,烏來&桂山&粗坑,Wulai & Kueishan & Tsukeng,7
+77,水力,石門#1,Shihmen #1,7
+78,水力,石門#2,Shihmen #2,7
+79,水力,碧海,Pihai,7
+80,水力,萬大#1,Wanta #1,7
+81,水力,萬大#2,Wanta #2,7
+82,水力,萬大#3,Wanta #3,7
+83,水力,萬大#4,Wanta #4,7
+84,水力,立霧#1&#2,Liwu #1&#2,7
+85,水力,義興#1,Yihsing #1,7
+86,水力,翡翠#1,Feitsui #1,7
+87,水力,谷關#1,Kukuan #1,7
+88,水力,谷關#2,Kukuan #2,7
+89,水力,谷關#3,Kukuan #3,7
+90,水力,谷關#4,Kukuan #4,7
+91,水力,鉅工#1,Chukung #1,7
+92,水力,鉅工#2,Chukung #2,7
+93,水力,青山#1,Chingshan #1,7
+94,水力,青山#2,Chingshan #2,7
+95,水力,青山#3,Chingshan #3,7
+96,水力,青山#4,Chingshan #4,7
+97,水力,馬鞍#1,Maan #1,7
+98,水力,馬鞍#2,Maan #2,7
+99,水力,龍澗#1,Lungchien #1,7
+100,水力,龍澗#2,Lungchien #2,7
+101,汽電共生,汽電共生,Cogeneration,5
+102,燃料油,協和#3,Hsiehho #3,5
+103,燃料油,協和#4,Hsiehho #4,5
+104,燃料油,台中Gas1&2,Taichung Gas Turbine 1&2,5
+105,燃料油,台中Gas3&4,Taichung Gas Turbine 3&4,5
+106,燃料油,核三Gas1,Maanshan Gas Turbine 1,5
+107,燃料油,核三Gas2,Maanshan Gas Turbine 2,5
+108,燃料油,核二Gas1,Kuosheng Gas Turbine 1,5
+109,燃料油,核二Gas2,Kuosheng Gas Turbine 2,5
+110,燃料油,澎湖尖山,Penghu Chienshan,5
+111,燃料油,金門塔山,Kinmen Tashan,5
+112,燃料油,離島其它,Other Outlying Islands,5
+113,燃料油,馬祖珠山,Matsu Chushan,5
+114,燃氣,南部CC#1,Nanpu CC #1,3
+115,燃氣,南部CC#2,Nanpu CC #2,3
+116,燃氣,南部CC#3,Nanpu CC #3,3
+117,燃氣,南部CC#4,Nanpu CC #4,3
+118,燃氣,台中CC#1,Taichung CC #1,3
+119,燃氣,台中CC#2,Taichung CC #2,3
+120,燃氣,大林#5,Talin #5,3
+121,燃氣,大林#6,Talin #6,3
+122,燃氣,大潭CC#1,Datan CC #1,3
+123,燃氣,大潭CC#2,Datan CC #2,3
+124,燃氣,大潭CC#3,Datan CC #3,3
+125,燃氣,大潭CC#4,Datan CC #4,3
+126,燃氣,大潭CC#5,Datan CC #5,3
+127,燃氣,大潭CC#6,Datan CC #6,3
+128,燃氣,大潭CC#7,Datan CC #7,3
+129,燃氣,大潭CC#8,Datan CC #8,3
+130,燃氣,大潭CC#9,Datan CC #9,3
+131,燃氣,興達CC#1,Hsinta CC #1,3
+132,燃氣,興達CC#2,Hsinta CC #2,3
+133,燃氣,興達CC#3,Hsinta CC #3,3
+134,燃氣,興達CC#4,Hsinta CC #4,3
+135,燃氣,興達CC#5,Hsinta CC #5,3
+136,燃氣,興達新CC#1,Hsinta New CC #1,3
+137,燃氣,興達新CC#2,Hsinta New CC #2,3
+138,燃氣,興達新CC#3,Hsinta New CC #3,3
+139,燃氣,通霄CC#1,Tongxiao CC #1,3
+140,燃氣,通霄CC#2,Tongxiao CC #2,3
+141,燃氣,通霄CC#3,Tongxiao CC #3,3
+142,燃氣,通霄CC#6,Tongxiao CC #6,3
+143,燃氣,通霄GT#9,Tongxiao GT #9,3
+144,燃煤,台中#10,Taichung #10,1
+145,燃煤,台中#3,Taichung #3,1
+146,燃煤,台中#4,Taichung #4,1
+147,燃煤,台中#5,Taichung #5,1
+148,燃煤,台中#6,Taichung #6,1
+149,燃煤,台中#7,Taichung #7,1
+150,燃煤,台中#8,Taichung #8,1
+151,燃煤,台中#9,Taichung #9,1
+152,燃煤,大林#1,Talin #1,1
+153,燃煤,大林#2,Talin #2,1
+154,燃煤,林口#1,Linkou #1,1
+155,燃煤,林口#2,Linkou #2,1
+156,燃煤,林口#3,Linkou #3,1
+157,燃煤,興達#1,Hsinta #1,1
+158,燃煤,興達#2,Hsinta #2,1
+159,燃煤,興達#3,Hsinta #3,1
+160,燃煤,興達#4,Hsinta #4,1
+161,風力,中威大安,Zhongwei Da'an,10
+162,風力,中能風,Zhong Neng,11
+163,風力,允湖,Yunlin (Yunhu),11
+164,風力,允西,Yunlin (Yunxi),11
+165,風力,其它台電自有,Other Taipower-owned Wind,10
+166,風力,其它購電風力,Other Purchased Wind,10
+167,風力,創維風,Chuangwei,10
+168,風力,台中港,Taichung Harbor,10
+169,風力,四湖,Sihu,10
+170,風力,彰品風,Zhangpin,10
+171,風力,彰工,Changgong,10
+172,風力,新源崙背,Xinyuan Lunbei,10
+173,風力,沃一風,Greater Changhua 1,11
+174,風力,沃二風,Greater Changhua 2a,11
+175,風力,沃南風,Greater Changhua 2b,11
+176,風力,沃四風,Greater Changhua 4,11
+177,風力,海洋竹南,Formosa 1,11
+178,風力,海能風,Formosa 2,11
+179,風力,王功,Wanggong,10
+180,風力,芳一風,Changfang & Xidao 1,11
+181,風力,芳二風,Changfang & Xidao 2,11
+182,風力,苗栗大鵬,Miaoli Dapeng,10
+183,風力,觀園,Guanyuan,10
+184,風力,觀威觀音&桃威新屋,Guanwei Guanyin & Taowei Xinwu,10
+185,風力,離岸一期,Taipower Offshore Phase 1,11
+186,風力,離岸二期,Taipower Offshore Phase 2,11
+187,風力,雲麥,Yunmai,10
+188,風力,鹿威彰濱,Luwei Changbin,10
+189,風力,龍A風,Hai Long 2A,11
+190,風力,龍B風,Hai Long 2B,11
+191,風力,龍三風,Hai Long 3,11
