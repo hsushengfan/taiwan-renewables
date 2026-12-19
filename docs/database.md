@@ -124,6 +124,7 @@ flowchart TD
 - **從哪裡來**：Edge Function `collect` 每 3 分鐘抓一次台電的資料，由 `ingest_snapshot()` 整理後寫入。
   已經存過的時間點會自動略過。
 - **不會重複**：同一個時間點、同一個機組只會有一筆（主鍵是 `observed_at` + `unit_id`）。
+- **只留最近 60 天**（2026-12 起）：更舊的每天備份成壓縮檔放在 repo 的 `site/data/readings/`，再從資料庫刪掉，見 `docs/archive.md`。
 - **資料從哪天開始**：2026-11-13 00:00（台灣時間），第一個完整的一天。之前不完整的資料已用 `007_trim_early_data.sql` 排除（原始檔仍保存在 Storage 和 GitHub 的 `data/raw`）。
 
 | 欄位 | 意思 | 單位／格式 | 來源 |
@@ -590,6 +591,9 @@ RLS 開著、沒有 policy，只能透過 `api_company` 讀。
 | `trec-sync-monthly` | 每月 15 日台灣時間 03:17 | 呼叫 Edge Function `trec-sync`：抓 T-REC 今年和去年的資料，驗算通過才更新；驗算不符或發現新業者時寄信 | `016_trec_schedule.sql` |
 | `cleanup-trec-sync-runs` | 每月 15 日台灣時間 03:27 | 刪除 3 年前的 `trec_sync_runs` | `016_trec_schedule.sql` |
 
+另外有一個**不在資料庫裡**的排程：GitHub Actions 的「備份舊的原始紀錄」（`.github/workflows/archive.yml`），
+每天台灣時間 05:23 把 7 天前以前的 `readings` 備份成檔案，並刪掉資料庫裡 60 天前以前、已備份的日子，見 `docs/archive.md`。
+
 ## 6. 資料庫裡的函式
 
 函式是存在資料庫裡的小程式。一般不需要自己呼叫，列在這裡是為了查問題時知道它們在做什麼。
@@ -598,8 +602,9 @@ RLS 開著、沒有 policy，只能透過 `api_company` 讀。
 |---|---|
 | `ingest_snapshot(raw, source)` | 把一份台電原始 JSON 整理後寫進 `units`、`readings`、`collection_runs`。**所有整理資料的規則都在這裡** |
 | `log_collection_failure(source, message)` | 收集失敗時在 `collection_runs` 記一筆 |
-| `refresh_daily_stats(day)` | 重算某一天的 `daily_unit_stats` |
-| `refresh_category_readings(from, to)` | 重算一段時間的 `category_readings`。不給參數就是全部重算 |
+| `refresh_daily_stats(day)` | 重算某一天的 `daily_unit_stats`。那一天的原始紀錄已經備份、刪掉時什麼都不做（`028`） |
+| `refresh_category_readings(from, to)` | 重算一段時間的 `category_readings`。不給參數就是全部重算。只重算資料庫裡還有原始紀錄的時間，已備份、刪掉的日子保留原本的加總（`028`） |
+| `archive_delete_day(day, rows)` | 備份完成後刪掉某一天的 `readings`。只能刪 60 天前以前的日子，筆數和備份檔一樣才刪（不一樣回傳 -1）。只有 secret 金鑰能呼叫（`028`、`docs/archive.md`） |
 | `default_category_id(type)` | 台電的機組類型對應到哪個預設分類 |
 | `record_usage(資料庫上限MB, Storage上限MB)` | 量一次用量、存進 `usage_checks`，回傳寄信需要的數字。預設上限是免費方案的 500 MB 和 1024 MB |
 | `pending_unit_notices()` | 列出還沒通知過的新機組，以及需要使用者決定的分類問題 |

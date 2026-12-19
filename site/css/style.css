@@ -335,3 +335,8 @@ td.sortcol{font-weight:600}
 /* 同一張卡片有兩個下載按鈕時，排在一起靠右 */
 .cardfoot .dls{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}
 .cardfoot .dls button.dl{margin-left:0}
+
+/* 關於頁：備份檔清單（每個月展開後是一排日期連結） */
+.prose details { margin: 6px 0; }
+.prose details summary { cursor: pointer; }
+.prose .files { display: flex; flex-wrap: wrap; gap: 4px 12px; font-family: var(--mono, monospace); font-size: 13px; margin: 6px 0 10px; }
