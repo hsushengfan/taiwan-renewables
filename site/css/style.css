@@ -340,3 +340,6 @@ td.sortcol{font-weight:600}
 .prose details { margin: 6px 0; }
 .prose details summary { cursor: pointer; }
 .prose .files { display: flex; flex-wrap: wrap; gap: 4px 12px; font-family: var(--mono, monospace); font-size: 13px; margin: 6px 0 10px; }
+
+/* 任選七天的日期欄位 */
+.datepick{height:34px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;padding:0 8px}

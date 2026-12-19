@@ -67,7 +67,8 @@ GitHub Actions 的 `.github/workflows/archive.yml` 每天台灣時間 05:23 執�
   不然會把已刪掉的日子補回一部分，造成那一天的資料和備份檔不一致。
 - **備份檔裡的 `status_id`** 是備份當時的分類。之後改分類規則，用 `remark`（原文）重新分類即可。
 
-## 從備份檔讀資料（例如以後做「任選七天」）
+## 網站怎麼用備份檔（任選七天）
 
-瀏覽器可以直接下載 `.csv.gz` 並解壓縮（`DecompressionStream("gzip")`），不需要另外的套件。
-7 天約 1 MB，速度和現在從資料庫讀差不多。
+網站的「任選七天」開始日期在 50 天前以前時，機組表、機組頁會改讀備份檔（`site/js/archive.js`）：
+下載那 7 天的 `.csv.gz`（約 1 MB），在瀏覽器裡解壓縮（`DecompressionStream("gzip")`），
+整理成和資料庫 `api_unit_series` 一樣的格式。實測同一週從資料庫和從備份檔讀，下載的 CSV 完全一樣。

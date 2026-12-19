@@ -40,7 +40,18 @@ const RANGES = {
 const BUCKET_STEP = { "10min": 600e3, hour: 3600e3, day: 86400e3 };
 const TAIPEI_OFFSET = 8 * 3600e3;   // 台灣時間 = UTC + 8 小時，「一天」要從台灣的 00:00 算起
 
-const state = { range: "24h", route: null, ctx: null, data: null, loadId: 0 };
+const state = { range: "24h", customStart: null, route: null, ctx: null, data: null, loadId: 0 };
+
+// 任選七天：網址加上 ?start=2026-11-20，可以加書籤、分享
+const ARCHIVE_AFTER_DAYS = 50;   // 開始日期比這個更早，機組的資料就從備份檔讀（資料庫只留 60 天）
+{
+  const start = new URLSearchParams(location.search).get("start");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(start || "")) Object.assign(state, { range: "custom", customStart: start });
+}
+function setStartParam(start) {
+  const q = start ? `?start=${start}` : "";
+  history.replaceState(null, "", location.pathname + q + location.hash);
+}
 
 // 網址的 # → 要顯示哪一頁
 function parseRoute() {
@@ -81,18 +92,9 @@ async function load({ refresh = false } = {}) {
     const meta = await getMeta();
     if (!meta.latest) throw new Error("no data");
     if (refresh && state.ctx && meta.latest === state.ctx.meta.latest) return;   // 沒有新資料，畫面不用變
-    const range = RANGES[state.range];
-    const to = new Date(meta.latest).getTime() + 60e3;   // 包含最新一筆
-    // 開始時間對齊到整點／台灣的 00:00，第一格才不會只有半小時、半天；
-    // 也不早於第一筆資料（資料從 2026-11-13 開始，1 年的範圍前面會是空的）
-    const step = BUCKET_STEP[range.bucket];
-    let from = Math.floor((to - range.hours * 3600e3 + TAIPEI_OFFSET) / step) * step - TAIPEI_OFFSET;
-    if (meta.earliest) from = Math.max(from, new Date(meta.earliest).getTime());
-    const ctx = {
-      meta, from, to, bucket: range.bucket, range: state.range,
-      fromIso: new Date(from).toISOString(), toIso: new Date(to).toISOString(),
-      fromLabel: taipeiIso(from).slice(5).replace("T", " "), toLabel: taipeiIso(to - 60e3).slice(5).replace("T", " "),
-    };
+    if (refresh && state.range === "custom") return;     // 任選的過去七天不會變，不用重新讀
+    const latestMs = new Date(meta.latest).getTime();
+    const ctx = state.range === "custom" ? customCtx(meta, latestMs) : rangeCtx(meta, latestMs);
     const data = await route.view.load(ctx, route.arg);
     if (id !== state.loadId) return;
     if (data === null) {               // 網址裡的分類或機組不存在
@@ -116,6 +118,43 @@ async function load({ refresh = false } = {}) {
   }
 }
 
+// 固定範圍（24 小時、7 天、30 天、1 年）：從最新一筆往回算
+function rangeCtx(meta, latestMs) {
+  const range = RANGES[state.range];
+  const to = latestMs + 60e3;   // 包含最新一筆
+  // 開始時間對齊到整點／台灣的 00:00，第一格才不會只有半小時、半天；
+  // 也不早於第一筆資料（資料從 2026-11-13 開始，1 年的範圍前面會是空的）
+  const step = BUCKET_STEP[range.bucket];
+  let from = Math.floor((to - range.hours * 3600e3 + TAIPEI_OFFSET) / step) * step - TAIPEI_OFFSET;
+  if (meta.earliest) from = Math.max(from, new Date(meta.earliest).getTime());
+  return makeCtx(meta, from, to, to - 60e3, range.bucket);
+}
+
+// 任選七天：從選的日期 00:00 起算 7 天（台灣時間）。超過最新一筆的部分不算
+function customCtx(meta, latestMs) {
+  const first = meta.earliest.slice(0, 10), last = meta.latest.slice(0, 10);
+  let start = state.customStart || defaultStart(meta);
+  if (start < first) start = first;
+  if (start > last) start = last;
+  state.customStart = start;
+  const from = new Date(`${start}T00:00:00+08:00`).getTime();
+  const end = from + 7 * 86400e3;
+  const to = Math.min(end, latestMs + 60e3);
+  const ctx = makeCtx(meta, from, to, to === end ? end - 600e3 : to - 60e3, "10min");
+  // 開始日期太舊，資料庫已經沒有機組的原始紀錄 → 機組資料從備份檔讀（見 js/archive.js）
+  ctx.useArchive = from < latestMs - ARCHIVE_AFTER_DAYS * 86400e3;
+  return ctx;
+}
+const defaultStart = (meta) => taipeiIso(new Date(meta.latest).getTime() - 13 * 86400e3).slice(0, 10);
+
+function makeCtx(meta, from, to, lastMs, bucket) {
+  return {
+    meta, from, to, bucket, range: state.range, customStart: state.customStart,
+    fromIso: new Date(from).toISOString(), toIso: new Date(to).toISOString(),
+    fromLabel: taipeiIso(from).slice(5).replace("T", " "), toLabel: taipeiIso(lastMs).slice(5).replace("T", " "),
+  };
+}
+
 function showBanner(message, withRetry = false) {
   const b = $("#banner");
   b.replaceChildren(el("span", { textContent: message }));
@@ -131,10 +170,17 @@ function render() {
   document.documentElement.lang = getLang() === "en" ? "en" : "zh-Hant";
   document.querySelectorAll("[data-t]").forEach((e) => { e.textContent = t(e.dataset.t); });
   document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === getLang()));
-  document.querySelectorAll("#ranges button").forEach((b) => {
-    b.setAttribute("aria-pressed", b.dataset.range === state.range);
-    if (b.disabled) b.title = t("rangeSoon");
-  });
+  document.querySelectorAll("#ranges button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.range === state.range));
+  // 任選七天的日期欄位：只有選「自訂」時出現，可選的日期是有資料的日子
+  const picker = $("#customStart");
+  picker.hidden = state.range !== "custom";
+  picker.setAttribute("aria-label", t("customStartLabel"));
+  picker.title = t("customStartLabel");
+  if (state.ctx) {
+    picker.min = state.ctx.meta.earliest.slice(0, 10);
+    picker.max = state.ctx.meta.latest.slice(0, 10);
+    if (state.customStart) picker.value = state.customStart;
+  }
   $("#filters").hidden = !!state.route && !showsFilters(state.route.view);   // 關於頁、電價頁不需要時間範圍
   $("#q").placeholder = t("searchPlaceholder");
   $("#q").setAttribute("aria-label", t("searchLabel"));
@@ -251,7 +297,20 @@ document.addEventListener("click", (e) => {
 // =====================================================================
 document.querySelectorAll("[data-lang]").forEach((b) => { b.onclick = () => { setLang(b.dataset.lang); render(); trackEvent("lang-" + b.dataset.lang); }; });
 document.querySelectorAll("#ranges button").forEach((b) => {
-  b.onclick = () => { if (!RANGES[b.dataset.range]) return; state.range = b.dataset.range; render(); load(); trackEvent("range-" + b.dataset.range); };
+  b.onclick = () => {
+    const r = b.dataset.range;
+    if (!RANGES[r] && r !== "custom") return;
+    state.range = r;
+    if (r === "custom" && !state.customStart && state.ctx) state.customStart = defaultStart(state.ctx.meta);
+    setStartParam(r === "custom" ? state.customStart : null);
+    render(); load(); trackEvent("range-" + r);
+  };
+});
+$("#customStart").addEventListener("change", (e) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) return;
+  state.customStart = e.target.value;
+  setStartParam(state.customStart);
+  load();
 });
 window.addEventListener("hashchange", () => { markCurrent(); load(); });
 let resizeTimer, lastWidth = innerWidth;
