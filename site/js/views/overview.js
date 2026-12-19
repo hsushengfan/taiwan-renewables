@@ -2,7 +2,7 @@
 //         能源類型表（點一列進入該類型的頁面）、再生能源業者排名前 5 名
 import { getCategorySeries, getCompanyRankings } from "../api.js";
 import { t, name, getLang } from "../i18n.js";
-import { el, fmt, pct, mean, HOURS_PER_POINT, hhmm, cssVar } from "../util.js";
+import { el, fmt, pct, mean, energyMwh as sumEnergy, hhmm, cssVar } from "../util.js";
 import { stackedChart } from "../charts.js";
 import { catColor, catColorVar, latestByCategory, stackSort } from "../model.js";
 import { downloadButton, cardFoot } from "../download.js";
@@ -20,11 +20,13 @@ export async function load(ctx) {
 }
 
 export function render(root, ctx, data) {
+  // 尖峰出現在什麼時候：7 天以內寫「時:分」、30 天寫「月-日 時:分」、1 年（每日平均）只寫「月-日」
+  const peakWhen = (iso) => (series.bucket === "day" ? iso.slice(5, 10) : series.bucket === "hour" ? `${iso.slice(5, 10)} ${hhmm(iso)}` : hhmm(iso));
   const { meta } = ctx, { series, rankings } = data;
   const latest = latestByCategory(meta);
   const cats = stackSort(meta.categories);                       // 由下往上：再生能源在前
   const renCats = cats.filter((c) => c.is_renewable);
-  const rangeLabel = t(ctx.to - ctx.from > 36 * 3600e3 ? "range7d" : "range24h");
+  const rangeLabel = t("range" + ctx.range);
 
   // ---- 目前（最新一筆）和期間第一筆的數字 ----
   const byCode = Object.fromEntries(meta.categories.map((c) => [c.code, Math.max(0, latest[c.id].now)]));
@@ -62,7 +64,7 @@ export function render(root, ctx, data) {
     [t("statTotal"), fmt(total), "MW", total0 ? change(total - total0, " MW") : t("statTotalNote", meta.units.length)],
     [t("statRenewable"), share == null ? "—" : share.toFixed(1), "%", share0 != null && share != null ? change(share - share0, t("pp"), 1) : t("statRenewableNote", fmt(renewable)), "hl"],
     [t("statWind"), fmt(byCode.wind_offshore + byCode.wind_onshore), "MW", t("statWindNote", fmt(byCode.wind_offshore), fmt(byCode.wind_onshore))],
-    [t("statSolar"), fmt(byCode.solar), "MW", byCode.solar < 1 && !solarPeak ? t("statSolarNight") : t("statSolarPeak", fmt(solarPeak)) + (solarAt ? (getLang() === "en" ? ` (${hhmm(solarAt)})` : `（${hhmm(solarAt)}）`) : "")],
+    [t("statSolar"), fmt(byCode.solar), "MW", byCode.solar < 1 && !solarPeak ? t("statSolarNight") : t("statSolarPeak", fmt(solarPeak)) + (solarAt ? (getLang() === "en" ? ` (${peakWhen(solarAt)})` : `（${peakWhen(solarAt)}）`) : "")],
   ]);
 
   // ---- 堆疊面積圖 ----
@@ -133,7 +135,7 @@ export function render(root, ctx, data) {
   const tableData = now.map((c) => {
     const s = series.series[c.id] || { output: [], cf: [] }, L = latest[c.id];
     const sh = shareTotal ? Math.max(0, L.now) / shareTotal : 0;
-    const energyMwh = s.output.reduce((sum, v) => sum + (v || 0), 0) * HOURS_PER_POINT[series.bucket];
+    const energyMwh = sumEnergy(series.times, s.output, series.bucket, ctx.to - 60e3);
     return { c, L, sh, energy: energyMwh / t("energyUnit"), cf: mean(s.cf) };
   });
   const rows = tableData.map(({ c, L, sh, energy, cf }) => {

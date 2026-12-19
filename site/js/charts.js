@@ -24,7 +24,7 @@ export const STATUS_COLOR = {
 // ---------------------------------------------------------------------
 // 共用：建立圖的外框（svg + 提示框），並算好時間軸
 // ---------------------------------------------------------------------
-function setup(container, { times, from, extraBottom = 0 }) {
+function setup(container, { times, from, bucket, extraBottom = 0 }) {
   container.classList.add("chart");
   const svg = svgEl("svg", { role: "img" });
   const tip = el("div", { className: "tip", hidden: true });
@@ -37,7 +37,7 @@ function setup(container, { times, from, extraBottom = 0 }) {
   const t0 = from, t1 = Math.max(ms[ms.length - 1] || from + 1, from + 1);
   const iw = W - M.l - M.r, ih = H - M.t - M.b;
   const xt = (time) => M.l + ((time - t0) / (t1 - t0)) * iw;
-  return { svg, tip, W, iw, ih, ms, t0, t1, xt, x: (i) => xt(ms[i]) };
+  return { svg, tip, W, iw, ih, ms, t0, t1, xt, bucket, x: (i) => xt(ms[i]) };
 }
 
 // 縱軸：算出好讀的刻度（0、5,000、10,000…），畫橫向格線
@@ -113,7 +113,7 @@ function crosshair(g, times, rowsAt) {
     let i = 0;
     for (let k = 1; k < g.ms.length; k++) if (Math.abs(g.ms[k] - time) < Math.abs(g.ms[i] - time)) i = k;
     cross.setAttribute("x1", g.x(i)); cross.setAttribute("x2", g.x(i)); cross.setAttribute("visibility", "visible");
-    g.tip.replaceChildren(el("div", { className: "t", textContent: `${times[i].slice(0, 10)} ${hhmm(times[i])}` }));
+    g.tip.replaceChildren(el("div", { className: "t", textContent: g.bucket === "day" ? times[i].slice(0, 10) : `${times[i].slice(0, 10)} ${hhmm(times[i])}` }));   // 每日平均只顯示日期
     rowsAt(i).forEach(([label, value, color, isTotal]) => {
       const left = el("span");
       if (color) { const k = el("i", { className: "k" }); k.style.background = color; left.append(k); }
@@ -137,7 +137,7 @@ function crosshair(g, times, rowsAt) {
 //             在它的上緣畫一條粗線、右端標出最新的占比，提示框也多一列小計
 // ---------------------------------------------------------------------
 export function stackedChart(container, { times, bucket, from, layers, subtotal }) {
-  const g = setup(container, { times, from });
+  const g = setup(container, { times, from, bucket });
   g.svg.setAttribute("aria-label", t("chartTitle"));
   if (!times.length) return;
   const val = (layer, i) => Math.max(0, layer.values[i] || 0);
@@ -191,7 +191,7 @@ export function stackedChart(container, { times, bucket, from, layers, subtotal 
 // ---------------------------------------------------------------------
 export function areaChart(container, { times, bucket, from, values, color, hatch, label, capacity, tipRows, band }) {
   const BAND = band ? 34 : 0;
-  const g = setup(container, { times, from, extraBottom: BAND });
+  const g = setup(container, { times, from, bucket, extraBottom: BAND });
   g.svg.setAttribute("aria-label", label);
   if (!times.length) return;
   const vals = values.map((v) => (v == null ? null : v));

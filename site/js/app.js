@@ -30,7 +30,15 @@ import * as company from "./views/company.js";
 import { initAnalytics, trackPage, trackEvent } from "./analytics.js";
 
 // 時間範圍：往回看幾小時、用哪種粒度
-const RANGES = { "24h": { hours: 24, bucket: "10min" }, "7d": { hours: 24 * 7, bucket: "10min" } };
+//   30 天、1 年的點太多（4,320 個、52,560 個），改用每小時平均、每日平均，網站才讀得動、畫得快
+const RANGES = {
+  "24h": { hours: 24, bucket: "10min" },
+  "7d": { hours: 24 * 7, bucket: "10min" },
+  "30d": { hours: 24 * 30, bucket: "hour" },
+  "1y": { hours: 24 * 365, bucket: "day" },
+};
+const BUCKET_STEP = { "10min": 600e3, hour: 3600e3, day: 86400e3 };
+const TAIPEI_OFFSET = 8 * 3600e3;   // 台灣時間 = UTC + 8 小時，「一天」要從台灣的 00:00 算起
 
 const state = { range: "24h", route: null, ctx: null, data: null, loadId: 0 };
 
@@ -75,9 +83,13 @@ async function load({ refresh = false } = {}) {
     if (refresh && state.ctx && meta.latest === state.ctx.meta.latest) return;   // 沒有新資料，畫面不用變
     const range = RANGES[state.range];
     const to = new Date(meta.latest).getTime() + 60e3;   // 包含最新一筆
-    const from = to - range.hours * 3600e3;
+    // 開始時間對齊到整點／台灣的 00:00，第一格才不會只有半小時、半天；
+    // 也不早於第一筆資料（資料從 2026-11-13 開始，1 年的範圍前面會是空的）
+    const step = BUCKET_STEP[range.bucket];
+    let from = Math.floor((to - range.hours * 3600e3 + TAIPEI_OFFSET) / step) * step - TAIPEI_OFFSET;
+    if (meta.earliest) from = Math.max(from, new Date(meta.earliest).getTime());
     const ctx = {
-      meta, from, to, bucket: range.bucket,
+      meta, from, to, bucket: range.bucket, range: state.range,
       fromIso: new Date(from).toISOString(), toIso: new Date(to).toISOString(),
       fromLabel: taipeiIso(from).slice(5).replace("T", " "), toLabel: taipeiIso(to - 60e3).slice(5).replace("T", " "),
     };

@@ -1,11 +1,11 @@
 // 機組頁（例如「沃一風」）：發電量曲線、和時間軸對齊的狀態色帶、每日紀錄
 import { getUnitSeries, getDaily } from "../api.js";
 import { t, name, taipowerType } from "../i18n.js";
-import { el, fmt, pct, taipeiDay, HOURS_PER_POINT } from "../util.js";
+import { el, fmt, pct, taipeiDay, energyMwh as sumEnergy } from "../util.js";
 import { areaChart } from "../charts.js";
 import { catColorVar, catHatch, categoryById, unitById, statusLabels, statusName, remarkText } from "../model.js";
 import { statTiles, table } from "./overview.js";
-import { crumbs, swatch, statusKey, periodText, rangeSlug, SOURCE, num, ratio, csvTimeText } from "./category.js";
+import { crumbs, swatch, statusKey, periodText, rangeSlug, outputHeader, unitTableBucket, SOURCE, num, ratio, csvTimeText } from "./category.js";
 import { downloadButton, cardFoot } from "../download.js";
 
 // 狀態「狀態不明」(5)、「試運轉」(6) 的時間點不算容量因數（和資料庫的 statuses.excluded_from_stats 一致）
@@ -15,7 +15,8 @@ export async function load(ctx, id) {
   const unit = unitById(ctx.meta, id);
   if (!unit) return null;
   const [series, daily] = await Promise.all([
-    getUnitSeries(ctx.fromIso, ctx.toIso, { unitId: unit.id }),
+    // 24 小時、7 天：每 10 分鐘；30 天、1 年：每日平均（每小時平均要讀太多分散的紀錄，會超過時間限制）
+    getUnitSeries(ctx.fromIso, ctx.toIso, { unitId: unit.id, bucket: unitTableBucket(ctx) }),
     // 每日紀錄：從有資料的第一天到今天（最多 5 年）
     getDaily(ctx.meta.earliest.slice(0, 10), taipeiDay(new Date(ctx.to)), { unitId: unit.id }),
   ]);
@@ -35,7 +36,8 @@ export function render(root, ctx, data) {
   daily.forEach((d) => {
     if (d.day >= fromDay && d.capacity_factor != null) { cfSum += d.capacity_factor * d.intervals_present; cfN += d.intervals_present; }
   });
-  const energyMwh = s.output.reduce((sum, v) => sum + (v || 0), 0) * HOURS_PER_POINT["10min"];
+  const bucket = series.bucket || "10min";
+  const energyMwh = sumEnergy(series.times, s.output, bucket, ctx.to - 60e3);
   const nowLabel = unit.remark ? remarkText(meta, unit.remark) : statusName(meta, unit.status_id) || "—";
 
   const altName = name(unit) === unit.name_zh ? unit.name_en : unit.name_zh;
@@ -60,10 +62,10 @@ export function render(root, ctx, data) {
     chartBox,
     statusKey(meta),
     cardFoot([SOURCE()], ctx.toLabel, downloadButton(`taiwan-power-unit-${unit.id}-${rangeSlug(ctx)}.csv`, () => [
-      [t("csvTime"), t("csvOutput"), t("csvCf"), t("csvStatus"), t("csvRemark")],
+      [t("csvTime"), outputHeader(bucket), t("csvCf"), t("csvStatus"), t("csvRemark")],
       ...series.times.map((time, i) => {
         const st = s.status[i], ok = cap && s.output[i] != null && st && !EXCLUDED.has(st);
-        return [csvTimeText(time), num(s.output[i]), ok ? ratio(Math.max(0, Math.min(1, s.output[i] / cap))) : "",
+        return [csvTimeText(time, bucket), num(s.output[i]), ok ? ratio(Math.max(0, Math.min(1, s.output[i] / cap))) : "",
           st ? statusName(meta, st) || "" : "", s.remark[i] ? remarkText(meta, s.remark[i]) : ""];
       }),
     ]))]);
@@ -91,7 +93,7 @@ export function render(root, ctx, data) {
 
   root.replaceChildren(head, stats, chartCard, dailyCard);
   areaChart(chartBox, {
-    times: series.times, bucket: "10min", from: ctx.from, values: s.output,
+    times: series.times, bucket, from: ctx.from, values: s.output,
     color: getComputedStyle(document.documentElement).getPropertyValue(catColorVar(cat)).trim(),
     hatch: catHatch(cat), label: t("output"), capacity: cap,
     band: { statuses: s.status, labels },

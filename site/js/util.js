@@ -45,3 +45,14 @@ export const taipeiDay = (date) => taipeiIso(date.getTime()).slice(0, 10);
 
 // 每個資料點代表幾小時：10 分鐘 = 1/6 小時
 export const HOURS_PER_POINT = { "10min": 1 / 6, hour: 1, day: 24 };
+
+// 期間發電量（MWh）＝每個點的平均發電量（MW）× 這個點代表幾小時。
+//   最後一格（這個小時、今天）還沒過完，只算到最新一筆資料為止，不然今天會被當成整整 24 小時。
+//   latestMs：最新一筆資料的時間；一筆 10 分鐘的資料代表到下一筆之前的 10 分鐘。
+export function energyMwh(times, values, bucket, latestMs) {
+  const end = latestMs + 600e3;
+  return times.reduce((sum, iso, i) => {
+    const hours = Math.min(HOURS_PER_POINT[bucket], Math.max(0, (end - new Date(iso).getTime()) / 3600e3));
+    return sum + (values[i] || 0) * hours;
+  }, 0);
+}
