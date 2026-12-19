@@ -26,10 +26,11 @@ export const getMeta = () => rpc("api_meta");
 export const getCategorySeries = (from, to, bucket) =>
   rpc("api_category_series", { p_from: from, p_to: to, p_bucket: bucket });
 
-// 每個機組每 10 分鐘的發電量、狀態和備註。
+// 每個機組的發電量、狀態和備註。
 // 給 categoryId：這個分類的全部機組；給 unitId：只有這個機組。
-export const getUnitSeries = (from, to, { categoryId = null, unitId = null }) =>
-  rpc("api_unit_series", { p_from: from, p_to: to, p_category_id: categoryId, p_unit_id: unitId });
+// bucket："10min"（原始紀錄，最多 8 天）或 "day"（每日平均和當天最常見的狀態，最多 367 天）
+export const getUnitSeries = (from, to, { categoryId = null, unitId = null, bucket = "10min" }) =>
+  rpc("api_unit_series", { p_from: from, p_to: to, p_category_id: categoryId, p_unit_id: unitId, p_bucket: bucket });
 
 // 每日彙總（發電量、容量因數、資料完整度）。給 categoryId 或 unitId，用法同上。
 export const getDaily = (fromDay, toDay, { categoryId = null, unitId = null }) =>
