@@ -14,3 +14,5 @@
   需要時更新 `units.category_id`（離岸風場改成 11），然後 `select refresh_category_readings();`；
   同時更新 `docs/unit-names.md` 對照表。
 - **網站的新功能都要能下載資料**：使用者希望每個圖表和表格都能下載成 CSV（所有頁面已經都有下載按鈕，用 `site/js/download.js` 的 `downloadButton`；之後新增的功能也要包含）。
+- **PR 由 Claude 直接合併**：使用者希望不用自己按合併。開好 PR、檢查都通過後，直接用 `gh api` 合併，
+  再確認「部署網站」成功。但 SQL（`supabase/migrations/`）合併後不會自動套用，仍要請使用者到 Supabase SQL Editor 執行。
