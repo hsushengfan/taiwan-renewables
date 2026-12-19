@@ -20,13 +20,16 @@ export async function load(ctx) {
 }
 
 export function render(root, ctx, data) {
-  // 尖峰出現在什麼時候：7 天以內寫「時:分」、30 天寫「月-日 時:分」、1 年（每日平均）只寫「月-日」
-  const peakWhen = (iso) => (series.bucket === "day" ? iso.slice(5, 10) : series.bucket === "hour" ? `${iso.slice(5, 10)} ${hhmm(iso)}` : hhmm(iso));
+  // 尖峰出現在什麼時候：24 小時寫「時:分」、7 天和 30 天寫「月-日 時:分」、1 年（每日平均）只寫「月-日」
+  const peakWhen = (iso) => (series.bucket === "day" ? iso.slice(5, 10)
+    : ctx.to - ctx.from > 36 * 3600e3 ? `${iso.slice(5, 10)} ${hhmm(iso)}` : hhmm(iso));
   const { meta } = ctx, { series, rankings } = data;
   const latest = latestByCategory(meta);
   const cats = stackSort(meta.categories);                       // 由下往上：再生能源在前
   const renCats = cats.filter((c) => c.is_renewable);
   const rangeLabel = t("range" + ctx.range);
+  // 任選的過去七天：「現在」和「期間第一筆」差很多天，比較沒有意義，所以不顯示「比 X 前」
+  const compare = ctx.range !== "custom";
 
   // ---- 目前（最新一筆）和期間第一筆的數字 ----
   const byCode = Object.fromEntries(meta.categories.map((c) => [c.code, Math.max(0, latest[c.id].now)]));
@@ -48,7 +51,7 @@ export function render(root, ctx, data) {
     const h1 = el("h1", {}, [document.createTextNode(t("findA")), el("em", { textContent: share.toFixed(1) + "%" }),
       document.createTextNode(t("findB") + name(renNow[0][0]))]);
     finding.append(h1);
-    if (share0 != null && renNow[1]) {
+    if (compare && share0 != null && renNow[1]) {
       finding.append(el("p", { textContent: t("findSub", share >= share0, Math.abs(share - share0).toFixed(1), rangeLabel,
         name(renNow[0][0]), fmt(renNow[0][1]), name(renNow[1][0]), fmt(renNow[1][1])) }));
     }
@@ -61,8 +64,8 @@ export function render(root, ctx, data) {
     return [document.createTextNode(before), span, document.createTextNode(after)];
   };
   const stats = statTiles([
-    [t("statTotal"), fmt(total), "MW", total0 ? change(total - total0, " MW") : t("statTotalNote", meta.units.length)],
-    [t("statRenewable"), share == null ? "—" : share.toFixed(1), "%", share0 != null && share != null ? change(share - share0, t("pp"), 1) : t("statRenewableNote", fmt(renewable)), "hl"],
+    [t("statTotal"), fmt(total), "MW", compare && total0 ? change(total - total0, " MW") : t("statTotalNote", meta.units.length)],
+    [t("statRenewable"), share == null ? "—" : share.toFixed(1), "%", compare && share0 != null && share != null ? change(share - share0, t("pp"), 1) : t("statRenewableNote", fmt(renewable)), "hl"],
     [t("statWind"), fmt(byCode.wind_offshore + byCode.wind_onshore), "MW", t("statWindNote", fmt(byCode.wind_offshore), fmt(byCode.wind_onshore))],
     [t("statSolar"), fmt(byCode.solar), "MW", byCode.solar < 1 && !solarPeak ? t("statSolarNight") : t("statSolarPeak", fmt(solarPeak)) + (solarAt ? (getLang() === "en" ? ` (${peakWhen(solarAt)})` : `（${peakWhen(solarAt)}）`) : "")],
   ]);

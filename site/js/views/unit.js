@@ -1,5 +1,6 @@
 // 機組頁（例如「沃一風」）：發電量曲線、和時間軸對齊的狀態色帶、每日紀錄
-import { getUnitSeries, getDaily } from "../api.js";
+import { getDaily } from "../api.js";
+import { unitSeries as loadUnitSeries } from "../archive.js";
 import { t, name, taipowerType } from "../i18n.js";
 import { el, fmt, pct, taipeiDay, energyMwh as sumEnergy } from "../util.js";
 import { areaChart } from "../charts.js";
@@ -16,9 +17,9 @@ export async function load(ctx, id) {
   if (!unit) return null;
   const [series, daily] = await Promise.all([
     // 24 小時、7 天：每 10 分鐘；30 天、1 年：每日平均（每小時平均要讀太多分散的紀錄，會超過時間限制）
-    getUnitSeries(ctx.fromIso, ctx.toIso, { unitId: unit.id, bucket: unitTableBucket(ctx) }),
+    loadUnitSeries(ctx, { unitId: unit.id, bucket: unitTableBucket(ctx) }),
     // 每日紀錄：從有資料的第一天到今天（最多 5 年）
-    getDaily(ctx.meta.earliest.slice(0, 10), taipeiDay(new Date(ctx.to)), { unitId: unit.id }),
+    getDaily(ctx.meta.earliest.slice(0, 10), ctx.meta.latest.slice(0, 10), { unitId: unit.id }),
   ]);
   return { unit, series, daily };
 }
@@ -31,10 +32,10 @@ export function render(root, ctx, data) {
   const cap = unit.capacity_mw;
 
   // 期間容量因數：期間內每天的容量因數，依當天的時間點數加權平均
-  const fromDay = taipeiDay(new Date(ctx.from));
+  const fromDay = taipeiDay(new Date(ctx.from)), toDay = taipeiDay(new Date(ctx.to - 60e3));
   let cfSum = 0, cfN = 0;
   daily.forEach((d) => {
-    if (d.day >= fromDay && d.capacity_factor != null) { cfSum += d.capacity_factor * d.intervals_present; cfN += d.intervals_present; }
+    if (d.day >= fromDay && d.day <= toDay && d.capacity_factor != null) { cfSum += d.capacity_factor * d.intervals_present; cfN += d.intervals_present; }
   });
   const bucket = series.bucket || "10min";
   const energyMwh = sumEnergy(series.times, s.output, bucket, ctx.to - 60e3);

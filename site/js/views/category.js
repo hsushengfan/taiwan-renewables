@@ -1,5 +1,6 @@
 // 能源類型頁（例如「離岸風電」）：這一類的發電量曲線，和底下每個機組的表格
-import { getCategorySeries, getUnitSeries, getDaily } from "../api.js";
+import { getCategorySeries, getDaily } from "../api.js";
+import { unitSeries as loadUnitSeries } from "../archive.js";
 import { t, name, locale, taipowerType } from "../i18n.js";
 import { el, fmt, pct, mean, taipeiDay, energyMwh as sumEnergy } from "../util.js";
 import { areaChart, sparkline, statusStrip, STATUS_COLOR } from "../charts.js";
@@ -24,8 +25,10 @@ export async function load(ctx, code) {
   const [series, unitSeries, daily] = await Promise.all([
     getCategorySeries(ctx.fromIso, ctx.toIso, ctx.bucket),
     // 機組表：7 天以內用每 10 分鐘；30 天、1 年用每日平均（每小時資料太多，會超過資料庫的時間限制）
-    getUnitSeries(ctx.fromIso, ctx.toIso, { categoryId: cat.id, bucket: unitTableBucket(ctx) }),
-    getDaily(taipeiDay(new Date(ctx.from)), taipeiDay(new Date(ctx.to)), { categoryId: cat.id }),
+    // 任選七天、日期太舊時，從備份檔讀（見 js/archive.js）
+    loadUnitSeries(ctx, { categoryId: cat.id, bucket: unitTableBucket(ctx) }),
+    // 結束日用「最後一筆」的日期（ctx.to 是下一天的 00:00 時，不要多算一天）
+    getDaily(taipeiDay(new Date(ctx.from)), taipeiDay(new Date(ctx.to - 60e3)), { categoryId: cat.id }),
   ]);
   return { cat, series, unitSeries, daily };
 }
@@ -185,8 +188,8 @@ export function statusKey(meta) {
 
 export const periodText = (ctx) => t("statEnergyNote", ctx.fromLabel, ctx.toLabel);
 
-// 下載檔名用的期間代號：24h、7d、30d、1y
-export const rangeSlug = (ctx) => ctx.range || "24h";
+// 下載檔名用的期間代號：24h、7d、30d、1y；任選七天是開始日期，例如 2026-11-20-7d
+export const rangeSlug = (ctx) => (ctx.range === "custom" ? `${ctx.customStart}-7d` : ctx.range || "24h");
 
 // 機組表、機組頁用哪種粒度：7 天以內每 10 分鐘，更長用每日平均
 export const unitTableBucket = (ctx) => (ctx.bucket === "10min" ? "10min" : "day");
