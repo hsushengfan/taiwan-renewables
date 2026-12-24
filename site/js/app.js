@@ -15,6 +15,7 @@
 //   #cases                  案場查詢          views/cases.js
 //   #case-9033              案場小檔案        views/case.js
 //   #datacenter             資料中心用電估算器 views/datacenter.js
+//   #tech                   綠電 vs 科技業用電 views/techpower.js
 //
 // 每一頁都有兩個函式：
 //   load(ctx, ...)    向 Supabase 讀這一頁需要的資料
@@ -39,6 +40,7 @@ import * as buyer from "./views/buyer.js";
 import * as cases from "./views/cases.js";
 import * as caseView from "./views/case.js";
 import * as datacenter from "./views/datacenter.js";
+import * as techpower from "./views/techpower.js";
 import { initAnalytics, trackPage, trackEvent } from "./analytics.js";
 
 // 時間範圍：往回看幾小時、用哪種粒度
@@ -82,6 +84,7 @@ function parseRoute() {
   if (h === "cases") return { view: cases, arg: null, key: h };
   if ((m = h.match(/^case-(\d+)$/))) return { view: caseView, arg: Number(m[1]), key: h };
   if (h === "datacenter") return { view: datacenter, arg: null, key: h };
+  if (h === "tech") return { view: techpower, arg: null, key: h };
   // 看不懂的網址（例如打錯字）：回到總覽，並顯示提示，不要默默跳回去讓人以為壞掉了
   return { view: overview, arg: null, key: "", unknown: h !== "" };
 }

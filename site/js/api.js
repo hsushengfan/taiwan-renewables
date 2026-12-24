@@ -60,3 +60,5 @@ export const getCases = ({ q = null, energy = null, sort = "issued", desc = true
   rpc("api_cases", { p_q: q, p_energy: energy, p_sort: sort, p_desc: desc, p_limit: limit, p_offset: offset, p_all: all });
 // 案場小檔案（找不到是 null）
 export const getCase = (id) => rpc("api_case", { p_id: id });
+// 綠電 vs 科技業用電頁：每年直轉供量依證交所產業別、科技業前 15 大買家（030）
+export const getTechGreen = () => rpc("api_tech_green");
