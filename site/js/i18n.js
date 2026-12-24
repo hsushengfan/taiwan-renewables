@@ -699,6 +699,11 @@ try {
 } catch { /* 讀不到就用預設的中文 */ }
 
 export const getLang = () => lang;
+// 新頁面可以在自己的檔案裡登記文字：addText({ key: "中文" }, { key: "English" })，用法和上面的 TEXT 一樣
+export function addText(zh, en) {
+  Object.assign(TEXT.zh, zh);
+  Object.assign(TEXT.en, en);
+}
 export function setLang(next) {
   lang = next;
   try { localStorage.setItem("lang", next); } catch { /* 存不了也沒關係 */ }

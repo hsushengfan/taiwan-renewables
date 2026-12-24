@@ -343,3 +343,11 @@ td.sortcol{font-weight:600}
 
 /* 任選七天的日期欄位 */
 .datepick{height:34px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;padding:0 8px}
+
+/* 試算工具（資料中心用電估算器、綠電義務試算器）的輸入欄 */
+.dcgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 20px;margin:14px 0}
+.dcfield{display:flex;flex-direction:column;gap:4px;min-width:0}
+.dcfield .l{font-size:13px;color:var(--ink2);font-weight:500}
+.dcfield .n{font-size:12px;color:var(--muted);line-height:1.45}
+.dcfield input,.dcfield select{width:100%;box-sizing:border-box}
+.dcformula{white-space:pre-wrap;font-family:var(--mono);font-size:12px;margin:12px 0 0}

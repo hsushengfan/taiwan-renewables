@@ -174,6 +174,24 @@ const CONTENT = {
 </section>
 
 <section class="card prose">
+  <h3>綠電市場（買家、市場總覽、案場）</h3>
+  <ul>
+    <li>「<a href="#buyers">綠電買家排名</a>」依同一份 T-REC 直轉供成交紀錄，改以<b>買方</b>加總。同一家公司的分公司、工廠合併；「依集團」只合併有公開資料可以查證的母子公司關係（年報、合併財報、公開資訊觀測站公告、金管會資料），每一個都列出出處。</li>
+    <li>「<a href="#market">市場總覽</a>」用 T-REC 公布的每年總量；集中度以集團計算。「<a href="#cases">案場查詢</a>」列出所有取得憑證的案場，名稱、裝置容量取最近一年的資料。</li>
+    <li><b>限制：</b>只有取得 T-REC 憑證的綠電，躉售給台電的綠電不在這裡；向自用發電設備單獨買的憑證另外列出、不算進排名；T-REC 沒有英文名稱，英文介面也顯示中文買方名稱。</li>
+  </ul>
+</section>
+
+<section class="card prose">
+  <h3>試算工具與產業資料</h3>
+  <ul>
+    <li>「<a href="#datacenter">資料中心用電估算器</a>」：年用電量＝IT 設備容量 × 平均使用率 × PUE × 8,760 小時。伺服器功率用 NVIDIA 官方規格，PUE 預設 1.52（Uptime Institute 2026 年調查平均），排碳係數 0.466（能源署 114 年度），太陽光電、風力容量因數用能源署 2023–2025 年平均。平均使用率 70% 是<b>假設</b>，可以自己改。</li>
+    <li>「<a href="#tech">綠電 vs 科技業用電</a>」：用電來自台電行業別售電量（行業 26＋27），綠電來自 T-REC 直轉供紀錄，買家產業別用公開資訊觀測站的證交所產業別。綠電占比＝綠電 ÷（台電售電＋綠電），是估算值；只對得到上市櫃公司，占比偏低。</li>
+    <li>「<a href="#grid">電網可併網容量</a>」：從台電公布的 161kV、69kV 變電所參考可併網容量表（PDF）逐列整理。各變電所的數字假設只有該點開發，相鄰變電所會互相影響，所以不加總 MW，只數變電所座數；儲能不適用。以台電公告為準。</li>
+  </ul>
+</section>
+
+<section class="card prose">
   <h3>業者財務分析（推估）</h3>
   <ul>
     <li>業者小檔案頁的「財務分析」來自業者依電業法第 66 條公開的<b>簡明年報和月報</b>（年報 2020～2025 年；月報：年報有遮蔽或沒有年報的 8 家讀全部，其他業者讀 2026 年）。每個數字都附報告連結和頁碼，可以對照原檔。</li>
@@ -294,6 +312,24 @@ const CONTENT = {
     <li>Energy type, number of plants and capacity are based on the plants the company has sold from; capacity is matched to issued certificates by plant ID.</li>
     <li>Updated automatically on the 15th of each month, fetching this year and last year again. Each update checks row counts, T-REC's published totals, and that issued = direct supply + self-use + not yet transferred; if anything does not match, the update is skipped.</li>
     <li><b>Limitations:</b> generators that let a retailer manage their certificates are not visible; most large offshore wind farms sell to Taipower under feed-in tariffs and have no certificates; totals favour companies that started earlier; classification follows the Energy Administration's lists, which are updated with some delay.</li>
+  </ul>
+</section>
+
+<section class="card prose">
+  <h3>Green power market (buyers, overview, plants)</h3>
+  <ul>
+    <li><a href="#buyers">Green power buyers</a> sums the same T-REC direct-supply records by <b>buyer</b>. Branches and plants of one company are combined; "by group" only combines parent–subsidiary relationships that can be checked in public filings (annual reports, consolidated financial statements, MOPS announcements, Financial Supervisory Commission data), and every source is listed.</li>
+    <li><a href="#market">Market overview</a> uses T-REC's published yearly totals; concentration is measured by group. <a href="#cases">Plant search</a> lists every plant with certificates, using its latest year's name and capacity.</li>
+    <li><b>Limitations:</b> only green electricity with T-REC certificates is covered, not electricity sold to Taipower under feed-in tariffs; certificate-only purchases from self-use plants are shown separately and not ranked; T-REC publishes no English names, so buyers are shown in Chinese.</li>
+  </ul>
+</section>
+
+<section class="card prose">
+  <h3>Calculators and industry data</h3>
+  <ul>
+    <li><a href="#datacenter">Data centre electricity estimator</a>: annual use = IT capacity × average utilisation × PUE × 8,760 hours. Server power uses NVIDIA's official specifications; PUE defaults to 1.52 (Uptime Institute 2026 survey average); emission factor 0.466 (Energy Administration, 2025); solar and wind capacity factors are Energy Administration 2023–2025 averages. The 70% utilisation is an <b>assumption</b> you can change.</li>
+    <li><a href="#tech">Green power vs tech industry</a>: electricity use comes from Taipower sales by industry (codes 26 + 27); green power from T-REC direct-supply records, with buyers' TWSE industry codes from MOPS. Green share = green ÷ (Taipower sales + green) and is an estimate; only listed companies can be matched, so the share is understated.</li>
+    <li><a href="#grid">Grid hosting capacity</a>: transcribed row by row from Taipower's published reference hosting capacity tables for 161 kV and 69 kV substations (PDF). Each value assumes only that site is developed and neighbouring substations affect each other, so megawatts are not added up; only substations are counted. Storage is not covered. Taipower's publication prevails.</li>
   </ul>
 </section>
 
