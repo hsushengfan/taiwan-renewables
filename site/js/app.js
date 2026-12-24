@@ -9,6 +9,11 @@
 //   #wheeling               轉供費率          views/wheeling.js
 //   #companies              業者排名          views/companies.js
 //   #company-12             業者小檔案        views/company.js
+//   #market                 綠電市場總覽      views/market.js
+//   #buyers                 綠電買家排名      views/buyers.js
+//   #buyer-台積電           買家小檔案        views/buyer.js
+//   #cases                  案場查詢          views/cases.js
+//   #case-9033              案場小檔案        views/case.js
 //
 // 每一頁都有兩個函式：
 //   load(ctx, ...)    向 Supabase 讀這一頁需要的資料
@@ -27,6 +32,11 @@ import * as price from "./views/price.js";
 import * as wheeling from "./views/wheeling.js";
 import * as companies from "./views/companies.js";
 import * as company from "./views/company.js";
+import * as market from "./views/market.js";
+import * as buyers from "./views/buyers.js";
+import * as buyer from "./views/buyer.js";
+import * as cases from "./views/cases.js";
+import * as caseView from "./views/case.js";
 import { initAnalytics, trackPage, trackEvent } from "./analytics.js";
 
 // 時間範圍：往回看幾小時、用哪種粒度
@@ -64,6 +74,11 @@ function parseRoute() {
   if (h === "wheeling") return { view: wheeling, arg: null, key: h };
   if (h === "companies") return { view: companies, arg: null, key: h };
   if ((m = h.match(/^company-(\d+)$/))) return { view: company, arg: Number(m[1]), key: h };
+  if (h === "market") return { view: market, arg: null, key: h };
+  if (h === "buyers") return { view: buyers, arg: null, key: h };
+  if ((m = h.match(/^buyer-(.+)$/))) return { view: buyer, arg: m[1], key: h };
+  if (h === "cases") return { view: cases, arg: null, key: h };
+  if ((m = h.match(/^case-(\d+)$/))) return { view: caseView, arg: Number(m[1]), key: h };
   // 看不懂的網址（例如打錯字）：回到總覽，並顯示提示，不要默默跳回去讓人以為壞掉了
   return { view: overview, arg: null, key: "", unknown: h !== "" };
 }
@@ -200,7 +215,7 @@ function render() {
 // =====================================================================
 function markCurrent() {
   const h = decodeURIComponent(location.hash.slice(1));
-  const key = h.startsWith("company-") ? "companies" : h;
+  const key = h.startsWith("company-") ? "companies" : h.startsWith("buyer-") ? "buyers" : h.startsWith("case-") ? "cases" : h;
   document.querySelectorAll(".side a[data-route]").forEach((a) => {
     if (a.dataset.route === key) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });

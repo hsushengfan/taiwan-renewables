@@ -174,6 +174,15 @@ const CONTENT = {
 </section>
 
 <section class="card prose">
+  <h3>綠電市場（買家、市場總覽、案場）</h3>
+  <ul>
+    <li>「<a href="#buyers">綠電買家排名</a>」依同一份 T-REC 直轉供成交紀錄，改以<b>買方</b>加總。同一家公司的分公司、工廠合併；「依集團」只合併有公開資料可以查證的母子公司關係（年報、合併財報、公開資訊觀測站公告、金管會資料），每一個都列出出處。</li>
+    <li>「<a href="#market">市場總覽</a>」用 T-REC 公布的每年總量；集中度以集團計算。「<a href="#cases">案場查詢</a>」列出所有取得憑證的案場，名稱、裝置容量取最近一年的資料。</li>
+    <li><b>限制：</b>只有取得 T-REC 憑證的綠電，躉售給台電的綠電不在這裡；向自用發電設備單獨買的憑證另外列出、不算進排名；T-REC 沒有英文名稱，英文介面也顯示中文買方名稱。</li>
+  </ul>
+</section>
+
+<section class="card prose">
   <h3>業者財務分析（推估）</h3>
   <ul>
     <li>業者小檔案頁的「財務分析」來自業者依電業法第 66 條公開的<b>簡明年報和月報</b>（年報 2020～2025 年；月報：年報有遮蔽或沒有年報的 8 家讀全部，其他業者讀 2026 年）。每個數字都附報告連結和頁碼，可以對照原檔。</li>
@@ -294,6 +303,15 @@ const CONTENT = {
     <li>Energy type, number of plants and capacity are based on the plants the company has sold from; capacity is matched to issued certificates by plant ID.</li>
     <li>Updated automatically on the 15th of each month, fetching this year and last year again. Each update checks row counts, T-REC's published totals, and that issued = direct supply + self-use + not yet transferred; if anything does not match, the update is skipped.</li>
     <li><b>Limitations:</b> generators that let a retailer manage their certificates are not visible; most large offshore wind farms sell to Taipower under feed-in tariffs and have no certificates; totals favour companies that started earlier; classification follows the Energy Administration's lists, which are updated with some delay.</li>
+  </ul>
+</section>
+
+<section class="card prose">
+  <h3>Green power market (buyers, overview, plants)</h3>
+  <ul>
+    <li><a href="#buyers">Green power buyers</a> sums the same T-REC direct-supply records by <b>buyer</b>. Branches and plants of one company are combined; "by group" only combines parent–subsidiary relationships that can be checked in public filings (annual reports, consolidated financial statements, MOPS announcements, Financial Supervisory Commission data), and every source is listed.</li>
+    <li><a href="#market">Market overview</a> uses T-REC's published yearly totals; concentration is measured by group. <a href="#cases">Plant search</a> lists every plant with certificates, using its latest year's name and capacity.</li>
+    <li><b>Limitations:</b> only green electricity with T-REC certificates is covered, not electricity sold to Taipower under feed-in tariffs; certificate-only purchases from self-use plants are shown separately and not ranked; T-REC publishes no English names, so buyers are shown in Chinese.</li>
   </ul>
 </section>
 

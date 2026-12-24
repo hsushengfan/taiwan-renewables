@@ -47,3 +47,16 @@ export const getCompanyRankings = () => rpc("api_company_rankings");
 
 // 業者小檔案頁：一家業者的逐年數字、案場、報告（找不到是 null）
 export const getCompany = (id) => rpc("api_company", { p_id: id });
+
+// 綠電市場頁（T-REC 買方資料，每月更新，見 supabase/migrations/029_green_market.sql）
+// 買家排名：每一家公司（含集團）的逐年直轉供量
+export const getBuyers = () => rpc("api_buyers");
+// 買家小檔案：集團名稱或公司名稱（找不到是 null）
+export const getBuyer = (name) => rpc("api_buyer", { p_name: name });
+// 市場總覽：全市場逐年的發放量、成交量、集中度
+export const getMarket = () => rpc("api_market");
+// 案場查詢：關鍵字、能源別、排序、分頁（all = true 時一次拿全部，下載 CSV 用）
+export const getCases = ({ q = null, energy = null, sort = "issued", desc = true, limit = 50, offset = 0, all = false } = {}) =>
+  rpc("api_cases", { p_q: q, p_energy: energy, p_sort: sort, p_desc: desc, p_limit: limit, p_offset: offset, p_all: all });
+// 案場小檔案（找不到是 null）
+export const getCase = (id) => rpc("api_case", { p_id: id });

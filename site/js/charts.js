@@ -44,14 +44,16 @@ function setup(container, { times, from, bucket, extraBottom = 0 }) {
 //   small：數字很小時（例如電價 0～5 元、轉供費率 0～1 元）也用 0.1、0.2、0.5 這種刻度
 function yAxis(g, min, max, { small = false } = {}) {
   const span = small ? Math.max(max - min, 0.01) : Math.max(max - min, 1);
-  const steps = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
-  const step = steps.filter((s) => small || s >= 1).find((s) => span / s <= 6) || 10000;
+  // 綠電市場頁的數字到幾百萬 MWh，所以刻度間隔一路列到 5,000 萬
+  const steps = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000,
+    2e4, 5e4, 1e5, 2e5, 5e5, 1e6, 2e6, 5e6, 1e7, 2e7, 5e7];
+  const step = steps.filter((s) => small || s >= 1).find((s) => span / s <= 6) || 5e7;
   const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step || step;
   const y = (v) => M.t + g.ih - ((v - lo) / (hi - lo)) * g.ih;
   for (let n = 0, v = lo; v <= hi + step / 2; n++, v = lo + n * step) {
     g.svg.append(svgEl("line", { x1: M.l, x2: g.W - M.r, y1: y(v), y2: y(v), stroke: cssVar(Math.abs(v) < step / 2 ? "--axis" : "--grid"), "stroke-width": 1 }));
     const label = svgEl("text", { x: M.l - 8, y: y(v) + 4, "text-anchor": "end" });
-    label.textContent = Math.abs(hi) >= 10000 ? v / 1000 + "K" : Number(v.toFixed(4)).toLocaleString();
+    label.textContent = Math.abs(hi) >= 1e6 ? +(v / 1e6).toFixed(1) + "M" : Math.abs(hi) >= 10000 ? v / 1000 + "K" : Number(v.toFixed(4)).toLocaleString();
     g.svg.append(label);
   }
   return y;
@@ -538,7 +540,7 @@ export function hbarChart(container, { rows, layers, label, format, title = (i) 
   container.replaceChildren(svg, tip);
   const W = container.clientWidth || 800;
   const rowH = 22, top = 4, bottom = 22;
-  const L = Math.min(120, Math.max(72, W * 0.22));   // 名稱欄的寬度（手機上窄一點）
+  const L = Math.min(170, Math.max(72, W * 0.2));    // 名稱欄的寬度（手機上窄一點；集團英文名稱較長，最寬 170）
   const R = 64;                                       // 長條右邊留空間標數字
   const H2 = top + rows.length * rowH + bottom;
   svg.setAttribute("viewBox", `0 0 ${W} ${H2}`);
