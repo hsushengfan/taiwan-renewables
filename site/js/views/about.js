@@ -188,6 +188,7 @@ const CONTENT = {
     <li>「<a href="#datacenter">資料中心用電估算器</a>」：年用電量＝IT 設備容量 × 平均使用率 × PUE × 8,760 小時。伺服器功率用 NVIDIA 官方規格，PUE 預設 1.52（Uptime Institute 2026 年調查平均），排碳係數 0.466（能源署 114 年度），太陽光電、風力容量因數用能源署 2023–2025 年平均。平均使用率 70% 是<b>假設</b>，可以自己改。</li>
     <li>「<a href="#tech">綠電 vs 科技業用電</a>」：用電來自台電行業別售電量（行業 26＋27），綠電來自 T-REC 直轉供紀錄，買家產業別用公開資訊觀測站的證交所產業別。綠電占比＝綠電 ÷（台電售電＋綠電），是估算值；只對得到上市櫃公司，占比偏低。</li>
     <li>「<a href="#grid">電網可併網容量</a>」：從台電公布的 161kV、69kV 變電所參考可併網容量表（PDF）逐列整理。各變電所的數字假設只有該點開發，相鄰變電所會互相影響，所以不加總 MW，只數變電所座數；儲能不適用。以台電公告為準。</li>
+    <li>「<a href="#obligation">用電大戶綠電義務試算器</a>」：依「一定契約容量以上之電力用戶應設置再生能源發電設備管理辦法」（112-10-17 修正）計算義務裝置容量（契約容量 × 10%）、提早完成折減、買綠電度數（辦法附件的每瓩年售電量參數）和代金（2,500 度/瓩 × 4 元/度）。綠電價格沒有官方資料，由使用者輸入。</li>
   </ul>
 </section>
 
@@ -330,6 +331,7 @@ const CONTENT = {
     <li><a href="#datacenter">Data centre electricity estimator</a>: annual use = IT capacity × average utilisation × PUE × 8,760 hours. Server power uses NVIDIA's official specifications; PUE defaults to 1.52 (Uptime Institute 2026 survey average); emission factor 0.466 (Energy Administration, 2025); solar and wind capacity factors are Energy Administration 2023–2025 averages. The 70% utilisation is an <b>assumption</b> you can change.</li>
     <li><a href="#tech">Green power vs tech industry</a>: electricity use comes from Taipower sales by industry (codes 26 + 27); green power from T-REC direct-supply records, with buyers' TWSE industry codes from MOPS. Green share = green ÷ (Taipower sales + green) and is an estimate; only listed companies can be matched, so the share is understated.</li>
     <li><a href="#grid">Grid hosting capacity</a>: transcribed row by row from Taipower's published reference hosting capacity tables for 161 kV and 69 kV substations (PDF). Each value assumes only that site is developed and neighbouring substations affect each other, so megawatts are not added up; only substations are counted. Storage is not covered. Taipower's publication prevails.</li>
+    <li><a href="#obligation">Large-user green power obligation calculator</a>: follows the regulations for electricity users above a set contract capacity (amended 2023-10-17): obligation = contract capacity × 10%, early-completion reductions, green power volume from the regulation's per-kW annual output parameters, and the substitute fee (2,500 kWh/kW × NT$4/kWh). There is no official green power price, so you enter it.</li>
   </ul>
 </section>
 

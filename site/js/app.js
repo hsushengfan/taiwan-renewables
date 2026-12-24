@@ -17,6 +17,7 @@
 //   #datacenter             資料中心用電估算器 views/datacenter.js
 //   #tech                   綠電 vs 科技業用電 views/techpower.js
 //   #grid                   電網可併網容量     views/grid.js
+//   #obligation             用電大戶綠電義務試算 views/obligation.js
 //
 // 每一頁都有兩個函式：
 //   load(ctx, ...)    向 Supabase 讀這一頁需要的資料
@@ -43,6 +44,7 @@ import * as caseView from "./views/case.js";
 import * as datacenter from "./views/datacenter.js";
 import * as techpower from "./views/techpower.js";
 import * as grid from "./views/grid.js";
+import * as obligation from "./views/obligation.js";
 import { initAnalytics, trackPage, trackEvent } from "./analytics.js";
 
 // 時間範圍：往回看幾小時、用哪種粒度
@@ -88,6 +90,7 @@ function parseRoute() {
   if (h === "datacenter") return { view: datacenter, arg: null, key: h };
   if (h === "tech") return { view: techpower, arg: null, key: h };
   if (h === "grid") return { view: grid, arg: null, key: h };
+  if (h === "obligation") return { view: obligation, arg: null, key: h };
   // 看不懂的網址（例如打錯字）：回到總覽，並顯示提示，不要默默跳回去讓人以為壞掉了
   return { view: overview, arg: null, key: "", unknown: h !== "" };
 }
