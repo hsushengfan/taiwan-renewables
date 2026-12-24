@@ -14,6 +14,7 @@
 //   #buyer-台積電           買家小檔案        views/buyer.js
 //   #cases                  案場查詢          views/cases.js
 //   #case-9033              案場小檔案        views/case.js
+//   #datacenter             資料中心用電估算器 views/datacenter.js
 //
 // 每一頁都有兩個函式：
 //   load(ctx, ...)    向 Supabase 讀這一頁需要的資料
@@ -37,6 +38,7 @@ import * as buyers from "./views/buyers.js";
 import * as buyer from "./views/buyer.js";
 import * as cases from "./views/cases.js";
 import * as caseView from "./views/case.js";
+import * as datacenter from "./views/datacenter.js";
 import { initAnalytics, trackPage, trackEvent } from "./analytics.js";
 
 // 時間範圍：往回看幾小時、用哪種粒度
@@ -79,6 +81,7 @@ function parseRoute() {
   if ((m = h.match(/^buyer-(.+)$/))) return { view: buyer, arg: m[1], key: h };
   if (h === "cases") return { view: cases, arg: null, key: h };
   if ((m = h.match(/^case-(\d+)$/))) return { view: caseView, arg: Number(m[1]), key: h };
+  if (h === "datacenter") return { view: datacenter, arg: null, key: h };
   // 看不懂的網址（例如打錯字）：回到總覽，並顯示提示，不要默默跳回去讓人以為壞掉了
   return { view: overview, arg: null, key: "", unknown: h !== "" };
 }
